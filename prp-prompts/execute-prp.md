@@ -2,7 +2,7 @@
 
 Implement a feature using using the PRP file.
 
-## PRP File: `user-app\PRPs\influencer-scraper-service.md`
+## PRP File: `user-app\PRPs\influencer-finder-webapp.md`
 
 ## Execution Process
 
