@@ -7,6 +7,7 @@ import { InfluencerSearchResult } from '@/types/influencer'
 import { formatNumber } from '@/lib/utils'
 import { CheckCircle, Users, MessageCircle } from 'lucide-react'
 import Image from 'next/image'
+import { AddToCRMButton } from '@/components/crm/AddToCRMButton'
 
 interface InfluencerCardProps {
   influencer: InfluencerSearchResult
@@ -88,6 +89,14 @@ export function InfluencerCard({
           >
             View Details
           </Button>
+          <AddToCRMButton
+            influencer={influencer}
+            size="sm"
+            className="flex-1"
+          />
+        </div>
+        
+        <div className="flex space-x-2 mt-2">
           <Button
             size="sm"
             onClick={() => onStartOutreach(influencer.id)}

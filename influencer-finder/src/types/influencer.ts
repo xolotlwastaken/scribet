@@ -31,3 +31,27 @@ export interface OutreachStats {
   interested: number
   responseRate: number
 }
+
+// CRM-specific types extending existing outreach functionality
+export interface CRMRelationship extends OutreachRecord {
+  influencer: Influencer
+}
+
+export interface CRMStats {
+  total: number
+  not_contacted: number
+  in_progress: number
+  responded: number
+  completed: number
+}
+
+// Map existing outreach statuses to CRM categories
+export const CRM_STATUS_MAPPING = {
+  'draft': 'not_contacted',
+  'sent': 'in_progress', 
+  'replied': 'responded',
+  'interested': 'completed',
+  'ignored': 'completed'
+} as const
+
+export type CRMStatusCategory = typeof CRM_STATUS_MAPPING[keyof typeof CRM_STATUS_MAPPING]
