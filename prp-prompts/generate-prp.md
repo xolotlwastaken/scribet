@@ -5,7 +5,7 @@ This prompt is designed to be reusable for **any technology stack or domain**, w
 
 ---
 
-## 📂 INPUT: `saas-user-app\crm-dashboard-prompt.md`
+## 📂 INPUT: `saas-user-app\influencer-registration-feature.md`
 
 - The INPUT file contains:
   - Detailed **feature description** and scope

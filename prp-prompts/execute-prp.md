@@ -2,7 +2,7 @@
 
 Implement a feature using using the PRP file.
 
-## PRP File: `saas-user-app\PRPs\crm-dashboard-implementation.md`
+## PRP File: `saas-user-app\PRPs\influencer-registration-system.md`
 
 ## Execution Process
 

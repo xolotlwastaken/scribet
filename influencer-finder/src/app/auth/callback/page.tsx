@@ -8,13 +8,33 @@ export default function AuthCallbackPage() {
   const router = useRouter()
 
   useEffect(() => {
-    const supabase = createClient()
-    
-    supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        router.push('/dashboard')
+    const handleAuthCallback = async () => {
+      const supabase = createClient()
+      
+      try {
+        // Handle the auth callback
+        const { data, error } = await supabase.auth.getSession()
+        
+        if (error) {
+          console.error('Auth callback error:', error)
+          router.push('/auth/login?error=callback_failed')
+          return
+        }
+
+        if (data.session) {
+          // Successfully authenticated, redirect to dashboard
+          router.push('/dashboard')
+        } else {
+          // No session, redirect to login
+          router.push('/auth/login')
+        }
+      } catch (error) {
+        console.error('Unexpected error in auth callback:', error)
+        router.push('/auth/login?error=unexpected')
       }
-    })
+    }
+
+    handleAuthCallback()
   }, [router])
 
   return (
