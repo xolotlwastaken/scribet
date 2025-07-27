@@ -43,7 +43,9 @@ export function UserRoleGuard({
         const userRole = getUserRole(currentUser)
         
         if (!userRole) {
-          router.push('/auth/register')
+          // Use proper routing logic instead of hardcoded register redirect
+          const nextStep = getRegistrationNextStep(currentUser)
+          router.push(nextStep)
           return
         }
 
@@ -54,8 +56,12 @@ export function UserRoleGuard({
         }
 
         if (requireRegistrationComplete) {
+          console.log('UserRoleGuard: Checking registration completion for user:', currentUser.email)
           const nextStep = getRegistrationNextStep(currentUser)
+          console.log('UserRoleGuard: Next step is:', nextStep)
+          console.log('UserRoleGuard: Expected dashboard path:', `/dashboard/${userRole}`)
           if (nextStep !== `/dashboard/${userRole}`) {
+            console.log('UserRoleGuard: Registration not complete, redirecting to:', nextStep)
             router.push(nextStep)
             return
           }

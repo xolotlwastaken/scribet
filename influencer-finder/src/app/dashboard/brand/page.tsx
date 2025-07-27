@@ -40,14 +40,13 @@ export default function BrandDashboardPage() {
   }
 
   return (
-    <UserRoleGuard allowedRoles={['brand']} requireRegistrationComplete={true}>
-      <div className="min-h-screen bg-background">
-        <Header user={user} />
-        
-        <main className="container mx-auto px-4 py-8">
-          <div className="max-w-4xl mx-auto space-y-8">
-            <div className="text-center space-y-4">
-              <h1 className="text-4xl font-bold text-foreground">
+    <div className="min-h-screen bg-background">
+      <Header user={user} />
+      
+      <main className="container mx-auto px-4 py-8">
+        <div className="max-w-4xl mx-auto space-y-8">
+          <div className="text-center space-y-4">
+            <h1 className="text-4xl font-bold text-foreground">
                 <span className="gradient-text">Find Your Perfect Influencers</span>
               </h1>
               <p className="text-xl text-muted-foreground">
@@ -68,6 +67,5 @@ export default function BrandDashboardPage() {
           </div>
         </main>
       </div>
-    </UserRoleGuard>
   )
 }

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { getRegistrationNextStep } from '@/lib/utils/role-helpers'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -23,15 +24,19 @@ export default function LoginPage() {
     setError(null)
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       })
 
       if (error) {
         setError(error.message)
-      } else {
-        router.push('/dashboard')
+      } else if (data.user) {
+        // Use proper routing logic instead of hardcoded dashboard redirect
+        console.log('Login: User authenticated, determining next step')
+        const nextStep = getRegistrationNextStep(data.user)
+        console.log('Login: Redirecting to', nextStep)
+        router.push(nextStep)
       }
     } catch (error) {
       setError('An unexpected error occurred')
@@ -98,7 +103,7 @@ export default function LoginPage() {
             <div className="mt-4 text-center">
               <p className="text-sm text-muted-foreground">
                 Don't have an account?{' '}
-                <Link href="/auth/signup" className="text-primary hover:underline">
+                <Link href="/auth/register" className="text-primary hover:underline">
                   Sign up
                 </Link>
               </p>

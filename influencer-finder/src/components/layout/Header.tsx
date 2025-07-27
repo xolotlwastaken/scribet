@@ -70,7 +70,7 @@ export function Header({ user }: HeaderProps) {
                     Login
                   </Button>
                 </Link>
-                <Link href="/auth/signup">
+                <Link href="/auth/register">
                   <Button size="sm" className="bg-primary hover:bg-gradient-end shadow-blue-glow transition-all duration-300">
                     Sign Up
                   </Button>

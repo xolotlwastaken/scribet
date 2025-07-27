@@ -68,7 +68,7 @@ export default function HomePage() {
             outreach messages and track your influencer relationships—all in one modern platform.
           </p>
           <div className="space-x-4 animate-slide-up">
-            <Link href="/auth/signup">
+            <Link href="/auth/register">
               <Button size="lg" className="px-8 bg-primary hover:bg-gradient-end shadow-blue-glow transition-all duration-300 hover:scale-105 hover:shadow-blue-glow-lg">
                 Get Started Free
               </Button>
@@ -152,7 +152,7 @@ export default function HomePage() {
           <p className="text-xl text-white/80 mb-8">
             Join innovative SaaS founders who are already growing with influencer partnerships
           </p>
-          <Link href="/auth/signup">
+          <Link href="/auth/register">
             <Button size="lg" variant="secondary" className="px-8 bg-white text-primary hover:bg-white/90 shadow-modern transition-all duration-300 hover:scale-105">
               Start Finding Influencers
             </Button>

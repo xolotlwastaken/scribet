@@ -58,8 +58,8 @@ export function getRegistrationNextStep(user: User | null): string {
   }
   
   if (!metadata.user_type) {
-    console.log('No user_type, redirecting to register')
-    return '/auth/register'
+    console.log('No user_type, redirecting to onboarding')
+    return '/onboarding'
   }
   
   if (metadata.user_type === 'influencer') {
@@ -84,8 +84,8 @@ export function getRegistrationNextStep(user: User | null): string {
     return '/dashboard/brand'
   }
   
-  console.log('Unknown user_type, redirecting to register')
-  return '/auth/register'
+  console.log('Unknown user_type, redirecting to onboarding')
+  return '/onboarding'
 }
 
 export function hasVerifiedAccount(user: User | null, platform: 'twitter' | 'reddit'): boolean {

@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { getRegistrationNextStep } from '@/lib/utils/role-helpers'
 
 export default function AuthCallbackPage() {
   const router = useRouter()
@@ -12,7 +13,7 @@ export default function AuthCallbackPage() {
       const supabase = createClient()
       
       try {
-        // Handle the auth callback
+        // This page is mainly for fallback/edge cases since we're using OTP
         const { data, error } = await supabase.auth.getSession()
         
         if (error) {
@@ -22,10 +23,14 @@ export default function AuthCallbackPage() {
         }
 
         if (data.session) {
-          // Successfully authenticated, redirect to dashboard
-          router.push('/dashboard')
+          // User is authenticated, use proper routing logic
+          console.log('Auth callback: User authenticated, determining next step')
+          const nextStep = getRegistrationNextStep(data.session.user)
+          console.log('Auth callback: Redirecting to', nextStep)
+          router.push(nextStep)
         } else {
           // No session, redirect to login
+          console.log('Auth callback: No session found, redirecting to login')
           router.push('/auth/login')
         }
       } catch (error) {
@@ -41,7 +46,7 @@ export default function AuthCallbackPage() {
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="text-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary shadow-blue-glow mx-auto"></div>
-        <p className="mt-4 text-muted-foreground">Signing you in...</p>
+        <p className="mt-4 text-muted-foreground">Processing authentication...</p>
       </div>
     </div>
   )
