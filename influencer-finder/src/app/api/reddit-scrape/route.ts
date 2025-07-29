@@ -24,11 +24,18 @@ export async function POST(req: NextRequest) {
     const verifiedProfile = await getRedditProfile(reddit_username);
 
     // 3. Generate a rich vector embedding from bio, top subreddits, niche topics, and top post titles
+    // Include key stats for richer recommendations
+    const stats = [
+      `Karma: ${profileData.karma}`,
+      verifiedProfile?.follower_count ? `Followers: ${verifiedProfile.follower_count}` : null,
+      profileData.engagement_metrics ? `Upvotes: ${profileData.engagement_metrics.upvotes}, Comments: ${profileData.engagement_metrics.comments}, Awards: ${profileData.engagement_metrics.awards}` : null
+    ].filter(Boolean).join(' | ');
     const embeddingInput = [
       profileData.bio,
       profileData.top_subreddits?.join(' '),
       profileData.niche_topics?.join(' '),
-      profileData.top_posts?.map((p: any) => p.title).join(' ')
+      profileData.top_posts?.map((p: any) => p.title).join(' '),
+      stats
     ].filter(Boolean).join(' | ');
     const embedding = await generateEmbedding(embeddingInput);
 
