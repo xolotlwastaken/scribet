@@ -20,6 +20,13 @@ export interface Database {
           last_scraped_at: string
           created_at: string
           updated_at: string
+          // Reddit enrichment fields (no duplication)
+          reddit_account_age?: number | null
+          reddit_karma?: number | null
+          reddit_top_subreddits?: string[] | null
+          reddit_engagement_upvotes?: number | null
+          reddit_engagement_comments?: number | null
+          reddit_engagement_awards?: number | null
         }
         Insert: never // Read-only table for frontend
         Update: never // Read-only table for frontend

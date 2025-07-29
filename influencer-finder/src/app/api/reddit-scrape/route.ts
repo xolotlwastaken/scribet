@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createBrowserClient } from '@supabase/ssr';
+import { getRedditProfileData } from '@/lib/reddit/scrape';
+import { getRedditProfile } from '@/lib/verification/reddit-api';
+import { generateEmbedding } from '@/lib/gemini/client';
+import type { Influencer } from '@/types/influencer';
+
+// POST /api/reddit-scrape
+export async function POST(req: NextRequest) {
+  try {
+    const { reddit_username, user_id } = await req.json();
+    console.log(`[reddit-scrape] Called for user_id=${user_id}, reddit_username=${reddit_username}`);
+    if (!reddit_username || !user_id) {
+      return NextResponse.json({ error: 'Missing reddit_username or user_id' }, { status: 400 });
+    }
+
+    // 1. Scrape Reddit profile/activity (enrichment)
+    const profileData = await getRedditProfileData(reddit_username);
+    if (!profileData) {
+      return NextResponse.json({ error: 'Reddit user not found or API error' }, { status: 404 });
+    }
+
+    // 2. Get verified Reddit profile (for display_name, follower_count, etc.)
+    const verifiedProfile = await getRedditProfile(reddit_username);
+
+    // 3. Generate vector embedding from bio and topics
+    const embedding = await generateEmbedding(profileData.bio + ' ' + profileData.niche_topics.join(' '));
+
+    // 4. Compose influencer profile (full, for upsert)
+    const now = new Date().toISOString();
+    const influencerProfile: Partial<Influencer> = {
+      id: user_id, // must be a valid UUID
+      username: reddit_username,
+      display_name: verifiedProfile?.display_name || reddit_username,
+      bio: profileData.bio,
+      bio_embedding: embedding,
+      follower_count: verifiedProfile?.follower_count ?? null,
+      verified: verifiedProfile?.verified_badge ?? false,
+      profile_image_url: verifiedProfile?.profile_image_url ?? null,
+      topics: profileData.niche_topics,
+      engagement_metrics: profileData.engagement_metrics,
+      last_scraped_at: now,
+      created_at: now,
+      updated_at: now,
+      // New Reddit enrichment fields
+      reddit_account_age: profileData.account_age,
+      reddit_karma: profileData.karma,
+      reddit_bio: profileData.bio,
+      reddit_top_subreddits: profileData.top_subreddits,
+      reddit_niche_topics: profileData.niche_topics,
+      reddit_engagement_upvotes: profileData.engagement_metrics.upvotes,
+      reddit_engagement_comments: profileData.engagement_metrics.comments,
+      reddit_engagement_awards: profileData.engagement_metrics.awards,
+    };
+
+    // 4. Store in Supabase
+    // Use service role key for backend upsert to bypass RLS
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
+    const { error } = await supabase
+      .from('influencers')
+      .upsert([influencerProfile], { onConflict: 'id' });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    // Insert top posts into influencer_reddit_posts (delete old first)
+    if (profileData.top_posts && profileData.top_posts.length > 0) {
+      // Remove old posts for this influencer
+      await supabase.from('influencer_reddit_posts').delete().eq('influencer_id', user_id);
+      // Insert new top posts
+      const postsToInsert = profileData.top_posts.map((p: any) => ({
+        influencer_id: user_id,
+        subreddit: p.subreddit,
+        title: p.title,
+        url: p.url,
+        upvotes: p.upvotes,
+        comments: p.comments,
+        awards: p.awards,
+      }));
+      if (postsToInsert.length > 0) {
+        await supabase.from('influencer_reddit_posts').insert(postsToInsert);
+      }
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message || 'Unknown error' }, { status: 500 });
+  }
+}

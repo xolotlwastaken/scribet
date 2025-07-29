@@ -1,6 +1,7 @@
 import { Database } from './database'
 import { VerifiedAccount } from './user'
 
+// Updated Influencer type with Reddit enrichment fields
 export type Influencer = Database['public']['Tables']['influencers']['Row']
 
 export interface VerifiedInfluencerProfile {

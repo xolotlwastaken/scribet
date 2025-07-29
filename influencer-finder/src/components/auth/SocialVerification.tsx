@@ -18,12 +18,14 @@ import {
 } from 'lucide-react'
 import { VerificationStatus, VerificationResult } from '@/types/verification'
 
+
 interface SocialVerificationProps {
   onVerificationComplete: (status: VerificationStatus) => void
   initialStatus?: VerificationStatus
+  userId?: string | null
 }
 
-export function SocialVerification({ onVerificationComplete, initialStatus }: SocialVerificationProps) {
+export function SocialVerification({ onVerificationComplete, initialStatus, userId }: SocialVerificationProps) {
   const [twitterUsername, setTwitterUsername] = useState('')
   const [redditUsername, setRedditUsername] = useState('')
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>(
@@ -59,6 +61,7 @@ export function SocialVerification({ onVerificationComplete, initialStatus }: So
         throw new Error(data.error || 'Verification failed')
       }
 
+
       const verification: VerificationResult = data.verification
       const updatedStatus: VerificationStatus = {
         ...verificationStatus,
@@ -71,7 +74,16 @@ export function SocialVerification({ onVerificationComplete, initialStatus }: So
 
       setVerificationStatus(updatedStatus)
       onVerificationComplete(updatedStatus)
-      
+
+      // If Reddit verified, trigger scraping/enrichment
+      if (platform === 'reddit' && verification?.success && verification.username && userId) {
+        await fetch('/api/reddit-scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reddit_username: verification.username, user_id: userId }),
+        });
+      }
+
       // Clear the input after successful verification
       if (platform === 'twitter') setTwitterUsername('')
       if (platform === 'reddit') setRedditUsername('')

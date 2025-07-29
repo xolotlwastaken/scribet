@@ -283,6 +283,7 @@ export default function InfluencerOnboardingPage() {
             <SocialVerification 
               onVerificationComplete={handleVerificationComplete}
               initialStatus={verificationStatus}
+              userId={user?.id}
             />
           )}
 

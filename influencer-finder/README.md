@@ -45,18 +45,30 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 ### 2. Database Setup
 
-Run the CRM migration in your Supabase SQL editor:
+Run the migrations in your Supabase SQL editor:
 
 ```bash
-# Run the migration file
+# Run the CRM and Reddit enrichment migrations
 supabase/migrations/20250126_crm_tables.sql
+supabase/migrations/add_reddit_enrichment_fields.sql
+supabase/migrations/remove_redundant_reddit_fields.sql
 ```
 
-This creates:
+These migrations create and update:
 
 - `user_outreach` table for tracking outreach efforts
+- `influencers` table with Reddit enrichment fields:
+  - `reddit_account_age` (integer): Reddit account age in years
+  - `reddit_karma` (integer): Total Reddit karma
+  - `reddit_top_subreddits` (text[]): Top subreddits posted to
+  - `reddit_engagement_upvotes` (integer): Total upvotes on recent posts
+  - `reddit_engagement_comments` (integer): Total comments on recent posts
+  - `reddit_engagement_awards` (integer): Total awards on recent posts
+- `influencer_reddit_posts` table: Stores top Reddit posts for each influencer
 - Row Level Security policies
 - Required indexes and triggers
+
+**Note:** Redundant fields like `reddit_bio` and `reddit_niche_topics` have been removed. Use the main `bio` and `topics` columns for all sources.
 
 ### 3. Install Dependencies
 
@@ -91,3 +103,40 @@ npm run build
 ## License
 
 MIT License
+
+## Project Structure & Contribution Guide
+
+### Folder Layout
+
+- `src/app/` - Next.js app directory (routes, pages, API endpoints)
+  - `app/` - Frontend pages and layouts
+  - `api/` - API routes (e.g., `/api/reddit-scrape`)
+- `src/components/` - Reusable React components
+- `src/lib/` - Shared libraries and utilities
+  - `reddit/` - Reddit scraping and verification logic
+  - `supabase/` - Supabase client and helpers
+  - `gemini/` - Google Gemini API integration
+- `src/types/` - TypeScript types and database schema
+- `supabase/migrations/` - SQL migration files for Supabase
+
+### Adding New Features
+
+- **Frontend Pages:**
+  - Add new pages under `src/app/` (e.g., `src/app/onboarding/influencer/page.tsx`)
+- **API Routes:**
+  - Add new endpoints under `src/app/api/` (e.g., `src/app/api/new-feature/route.ts`)
+- **Database Schema:**
+  - Add or update migration files in `supabase/migrations/` and update types in `src/types/database.ts`
+- **Types:**
+  - Define or extend types in `src/types/`
+- **Shared Logic:**
+  - Place reusable logic in `src/lib/` (e.g., API clients, scraping, utilities)
+
+### Developer Tips
+
+- Use `npm run type-check` and `npm run lint` to ensure code quality.
+- Keep migrations and types in sync with the database.
+- Use environment variables for all secrets and API keys.
+- Follow the existing folder and naming conventions for consistency.
+
+For questions or contributions, open an issue or pull request.
