@@ -7,7 +7,7 @@ export interface Database {
           username: string
           display_name: string | null
           bio: string | null
-          bio_embedding: number[] | null
+          profile_embedding: number[] | null
           follower_count: number | null
           following_count: number | null
           tweet_count: number | null

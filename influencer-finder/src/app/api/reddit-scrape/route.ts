@@ -23,8 +23,14 @@ export async function POST(req: NextRequest) {
     // 2. Get verified Reddit profile (for display_name, follower_count, etc.)
     const verifiedProfile = await getRedditProfile(reddit_username);
 
-    // 3. Generate vector embedding from bio and topics
-    const embedding = await generateEmbedding(profileData.bio + ' ' + profileData.niche_topics.join(' '));
+    // 3. Generate a rich vector embedding from bio, top subreddits, niche topics, and top post titles
+    const embeddingInput = [
+      profileData.bio,
+      profileData.top_subreddits?.join(' '),
+      profileData.niche_topics?.join(' '),
+      profileData.top_posts?.map((p: any) => p.title).join(' ')
+    ].filter(Boolean).join(' | ');
+    const embedding = await generateEmbedding(embeddingInput);
 
     // 4. Compose influencer profile (full, for upsert)
     const now = new Date().toISOString();
@@ -33,7 +39,7 @@ export async function POST(req: NextRequest) {
       username: reddit_username,
       display_name: verifiedProfile?.display_name || reddit_username,
       bio: profileData.bio,
-      bio_embedding: embedding,
+      profile_embedding: embedding,
       follower_count: verifiedProfile?.follower_count ?? null,
       verified: verifiedProfile?.verified_badge ?? false,
       profile_image_url: verifiedProfile?.profile_image_url ?? null,
@@ -42,12 +48,10 @@ export async function POST(req: NextRequest) {
       last_scraped_at: now,
       created_at: now,
       updated_at: now,
-      // New Reddit enrichment fields
+      // New Reddit enrichment fields (no duplication)
       reddit_account_age: profileData.account_age,
       reddit_karma: profileData.karma,
-      reddit_bio: profileData.bio,
       reddit_top_subreddits: profileData.top_subreddits,
-      reddit_niche_topics: profileData.niche_topics,
       reddit_engagement_upvotes: profileData.engagement_metrics.upvotes,
       reddit_engagement_comments: profileData.engagement_metrics.comments,
       reddit_engagement_awards: profileData.engagement_metrics.awards,
