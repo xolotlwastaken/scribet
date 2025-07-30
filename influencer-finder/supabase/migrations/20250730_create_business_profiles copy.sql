@@ -1,3 +1,6 @@
+-- Migration: Add business_profile_id to user_outreach for per-brand CRM
+ALTER TABLE public.user_outreach
+  ADD COLUMN IF NOT EXISTS business_profile_id uuid REFERENCES public.business_profiles(id) ON DELETE CASCADE;
 -- Migration: Create business_profiles table for multi-profile onboarding
 CREATE TABLE IF NOT EXISTS public.business_profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

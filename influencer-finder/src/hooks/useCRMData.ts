@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { CRMRelationship } from '@/types/influencer'
 import { crmQueries } from '@/lib/supabase/crm-queries'
 
-export function useCRMData() {
+export function useCRMData(businessProfileId?: string) {
   const [relationships, setRelationships] = useState<CRMRelationship[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -14,7 +14,7 @@ export function useCRMData() {
     try {
       setIsLoading(true)
       setError(null)
-      const data = await crmQueries.getCRMRelationships()
+      const data = await crmQueries.getCRMRelationships(businessProfileId)
       setRelationships(data)
     } catch (err) {
       console.error('Failed to fetch CRM relationships:', err)
@@ -22,7 +22,7 @@ export function useCRMData() {
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [businessProfileId])
 
   // Add influencer to CRM with optimistic update
   const addToCRM = useCallback(async (influencerId: string, influencerData: CRMRelationship['influencer'], initialNotes?: string) => {

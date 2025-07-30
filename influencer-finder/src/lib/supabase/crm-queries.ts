@@ -13,26 +13,30 @@ export class CRMQueries {
   }
 
   // Get all CRM relationships for the current user
-  async getCRMRelationships(): Promise<CRMRelationship[]> {
+  async getCRMRelationships(businessProfileId?: string): Promise<CRMRelationship[]> {
     const { data: session } = await this.supabase.auth.getSession()
     if (!session.session?.user) {
       throw new Error('User not authenticated')
     }
 
-    const { data, error } = await this.supabase
+    let query = this.supabase
       .from('user_outreach')
       .select(`
         *,
         influencer:influencers (*)
       `)
       .eq('user_id', session.session.user.id)
-      .order('updated_at', { ascending: false })
+      .order('updated_at', { ascending: false });
 
+    if (businessProfileId) {
+      query = query.eq('business_profile_id', businessProfileId);
+    }
+
+    const { data, error } = await query;
     if (error) {
       console.error('Error fetching CRM relationships:', error)
       throw error
     }
-
     return data as CRMRelationship[]
   }
 

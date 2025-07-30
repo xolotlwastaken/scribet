@@ -51,7 +51,7 @@ export default function BrandProfilePage() {
     filterByStatus,
     refresh: refreshCRM,
     stats,
-  } = useCRMData();
+  } = useCRMData(profile?.id);
 
   useEffect(() => {
     if (!id) return;
