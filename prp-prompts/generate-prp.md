@@ -5,7 +5,8 @@ This prompt is designed to be reusable for **any technology stack or domain**, w
 
 ---
 
-## 📂 INPUT: `saas-user-app\influencer-registration-feature.md`
+
+## 📂 INPUT: `initial-prompts/brand-onboarding-profile-prp.md`
 
 - The INPUT file contains:
   - Detailed **feature description** and scope
@@ -21,7 +22,9 @@ This prompt is designed to be reusable for **any technology stack or domain**, w
 
 1. **Codebase Exploration**
 
-   - Search existing examples and components referenced in INPUT file
+
+   - Search existing examples and components referenced in the INPUT file
+   - Ensure all referenced files, components, and routes match the actual project tree and naming conventions
    - Identify patterns, libraries, and architecture conventions to follow
    - Note relevant integration points or API usage
 
@@ -89,4 +92,6 @@ Rate confidence in one-pass successful implementation (scale 1-10) based on comp
 
 ---
 
-**Note:** Think deeply about the project context and plan carefully before beginning the PRP write-up to ensure a high-quality deliverable.
+**Note:**
+- Think deeply about the project context and plan carefully before beginning the PRP write-up to ensure a high-quality deliverable.
+- Always cross-check component, file, and route references with the current codebase to ensure accuracy.
