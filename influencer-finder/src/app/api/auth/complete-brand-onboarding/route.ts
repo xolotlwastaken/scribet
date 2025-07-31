@@ -1,5 +1,7 @@
+
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { generateEmbedding } from '@/lib/gemini/client'
 
 export async function POST(request: Request) {
   try {
@@ -17,12 +19,41 @@ export async function POST(request: Request) {
       )
     }
 
-    // Insert business profile into business_profiles table
+
+    // Prepare text for embedding (all fields except website)
+    const {
+      company_name = '',
+      company_description = '',
+      industry = '',
+      target_audience = '',
+      collaboration_budget = '',
+      preferred_niches = []
+    } = brand_profile || {};
+
+    const embeddingText = `
+      Name: ${company_name}
+      Description: ${company_description}
+      Industry: ${industry}
+      Target Audience: ${target_audience}
+      Collaboration Budget: ${collaboration_budget}
+      Preferred Niches: ${(preferred_niches || []).join(', ')}
+    `;
+
+    let embedding: number[] | null = null;
+    try {
+      embedding = await generateEmbedding(embeddingText);
+    } catch (embedErr) {
+      console.error('Error generating embedding for business profile:', embedErr);
+      // Optionally, you could return an error here or proceed with null embedding
+    }
+
+    // Insert business profile into business_profiles table, including embedding
     const { data: insertedProfile, error: insertError } = await supabase
       .from('business_profiles')
       .insert({
         ...brand_profile,
-        user_id: user.id
+        user_id: user.id,
+        embedding
       })
       .select()
       .single();

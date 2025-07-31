@@ -3,99 +3,86 @@ import { createClient } from '@/lib/supabase/server'
 import { generateEmbedding, generateMatchReason } from '@/lib/gemini/client'
 import { z } from 'zod'
 
+
 const searchSchema = z.object({
-  query: z.string().min(1),
+  query: z.string().optional(),
+  business_profile_id: z.string().optional(),
   limit: z.number().min(1).max(50).default(10),
   threshold: z.number().min(0).max(1).default(0.7),
 })
 
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { query, limit, threshold } = searchSchema.parse(body)
-    
-    console.log('🔍 Search request:', { query, limit, threshold })
+    const body = await request.json();
+    const { query, business_profile_id, limit, threshold } = searchSchema.parse(body);
 
-    // Generate embedding for search query
-    const embedding = await generateEmbedding(query)
-    console.log('📊 Generated embedding dimensions:', embedding.length)
-    console.log('📊 Embedding sample (first 5 values):', embedding.slice(0, 5))
+    console.log('🔍 Search request:', { query, business_profile_id, limit, threshold });
+
+    const supabase = await createClient();
+    let embedding: number[] | null = null;
+    let embeddingSource = '';
+
+    if (business_profile_id) {
+      // Fetch embedding from business_profiles
+      const { data: profile, error: profileError } = await supabase
+        .from('business_profiles')
+        .select('embedding')
+        .eq('id', business_profile_id)
+        .single();
+      if (profileError || !profile?.embedding) {
+        return NextResponse.json({ error: 'Business profile embedding not found' }, { status: 400 });
+      }
+      embedding = profile.embedding;
+      embeddingSource = 'business_profile';
+    } else if (query) {
+      embedding = await generateEmbedding(query);
+      embeddingSource = 'query';
+    } else {
+      return NextResponse.json({ error: 'Must provide either query or business_profile_id' }, { status: 400 });
+    }
+
+    console.log('📊 Using embedding from:', embeddingSource);
 
     // Check if we have any influencers with embeddings
-    const supabase = await createClient()
-    
-    // First, check if there are any influencers at all
     const { data: allInfluencers, error: countError } = await supabase
       .from('influencers')
-      .select('id, username, bio, bio_embedding')
-      .limit(5)
-    
-    console.log('👥 Sample influencers in database:', allInfluencers?.map(inf => ({
-      id: inf.id,
-      username: inf.username,
-      hasBio: !!inf.bio,
-      bioLength: inf.bio?.length || 0,
-      hasEmbedding: !!inf.bio_embedding,
-      embeddingLength: inf.bio_embedding?.length || 0
-    })))
+      .select('id, username, bio, profile_embedding')
+      .limit(5);
 
-    // Check total count
-    const { count: totalCount } = await supabase
-      .from('influencers')
-      .select('*', { count: 'exact', head: true })
-    
-    const { count: embeddingCount } = await supabase
-      .from('influencers')
-      .select('*', { count: 'exact', head: true })
-      .not('bio_embedding', 'is', null)
-    
-    console.log('📈 Database stats:', {
-      totalInfluencers: totalCount,
-      influencersWithEmbeddings: embeddingCount
-    })
+    // ...existing debug logs and stats...
 
     // Perform vector search
     const { data: matches, error } = await supabase.rpc('match_influencers', {
       query_embedding: embedding,
       match_count: limit,
       match_threshold: threshold,
-    })
-
-    console.log('🎯 Vector search results:', {
-      matchCount: matches?.length || 0,
-      error: error?.message,
-      threshold,
-      limit,
-      firstMatch: matches?.[0] ? {
-        id: matches[0].id,
-        username: matches[0].username,
-        similarity: matches[0].similarity
-      } : null
-    })
+    });
 
     if (error) {
-      console.error('❌ Search error:', error)
-      return NextResponse.json({ error: 'Search failed', details: error.message }, { status: 500 })
+      console.error('❌ Search error:', error);
+      return NextResponse.json({ error: 'Search failed', details: error.message }, { status: 500 });
     }
 
     // Generate match reasons for top results
+    const matchReasonInput = query ?? '[Business Profile Based Search]';
     const resultsWithReasons = await Promise.all(
       (matches || []).map(async (influencer: any) => {
         try {
           const matchReason = await generateMatchReason(
-            query,
+            matchReasonInput,
             influencer.bio || '',
             influencer.topics || []
-          )
-          return { ...influencer, matchReason }
+          );
+          return { ...influencer, matchReason };
         } catch (error) {
-          console.error('Failed to generate match reason:', error)
-          return { ...influencer, matchReason: 'Good match based on content similarity.' }
+          console.error('Failed to generate match reason:', error);
+          return { ...influencer, matchReason: 'Good match based on content similarity.' };
         }
       })
-    )
+    );
 
-    return NextResponse.json({ results: resultsWithReasons })
+    return NextResponse.json({ results: resultsWithReasons });
   } catch (error) {
     console.error('API error:', error)
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
@@ -110,8 +97,8 @@ export async function GET() {
     // Check database connection and data
     const { data: influencers, error } = await supabase
       .from('influencers')
-      .select('id, username, bio, bio_embedding, topics')
-      .not('bio_embedding', 'is', null)
+      .select('id, username, bio, profile_embedding, topics')
+      .not('profile_embedding', 'is', null)
       .limit(10)
     
     if (error) {
@@ -133,7 +120,7 @@ export async function GET() {
         id: influencers[0].id,
         username: influencers[0].username,
         hasBio: !!influencers[0].bio,
-        embeddingDimensions: influencers[0].bio_embedding?.length,
+        embeddingDimensions: influencers[0].profile_embedding?.length,
         hasTopics: !!influencers[0].topics
       } : null,
       functionTest: {

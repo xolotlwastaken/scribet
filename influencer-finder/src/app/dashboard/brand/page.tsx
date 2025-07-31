@@ -26,25 +26,31 @@ export default function BrandDashboardPage() {
   const [creating, setCreating] = useState(false)
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<BusinessProfile | null>(null);
-  // Create new business profile
+  // Create new business profile (calls onboarding API to ensure embedding is generated)
   const handleCreateProfile = async (profileData: Omit<BusinessProfile, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'archived'>) => {
     if (!user) return;
     setCreating(true);
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('business_profiles')
-      .insert({ ...profileData, user_id: user.id })
-      .select()
-      .single();
-    setCreating(false);
-    if (error) {
+    try {
+      const response = await fetch('/api/auth/complete-brand-onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand_profile: profileData }),
+      });
+      setCreating(false);
+      if (!response.ok) {
+        alert('Failed to create profile');
+        return;
+      }
+      const result = await response.json();
+      const data = result.business_profile;
+      setProfiles(prev => [...prev, data]);
+      setActiveProfileId(data.id);
+      setShowCreateModal(false);
+      alert('Business profile created successfully.');
+    } catch (err) {
+      setCreating(false);
       alert('Failed to create profile');
-      return;
     }
-    setProfiles(prev => [...prev, data]);
-    setActiveProfileId(data.id);
-    setShowCreateModal(false);
-    alert('Business profile created successfully.');
   };
 
   // Fetch business profiles for the user
@@ -111,9 +117,6 @@ export default function BrandDashboardPage() {
               Manage your business profiles and search for influencers by profile.
             </p>
           </div>
-
-
-          {/* Removed the Add New Business Profile button as requested */}
 
           {/* Brand/Product Grid */}
           {loadingProfiles ? (
@@ -201,7 +204,16 @@ export default function BrandDashboardPage() {
                 <h2 className="text-2xl font-bold text-foreground">Find Influencers for Selected Profile</h2>
                 <p className="text-muted-foreground">Describe your product and discover relevant influencers using AI-powered semantic search.</p>
               </div>
-              <SearchForm onSearch={search} isLoading={isSearching} />
+              <SearchForm
+                onSearch={(query) => {
+                  if (!query && activeProfileId) {
+                    search({ business_profile_id: activeProfileId });
+                  } else {
+                    search({ query, business_profile_id: activeProfileId });
+                  }
+                }}
+                isLoading={isSearching}
+              />
               {(results.length > 0 || isSearching) && (
                 <SearchResults
                   results={results}

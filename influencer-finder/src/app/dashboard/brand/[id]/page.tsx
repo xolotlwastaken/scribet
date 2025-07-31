@@ -112,14 +112,47 @@ export default function BrandProfilePage() {
           {tab === "Profile" && (
             <div>
               <h2 className="text-2xl font-bold mb-4">Brand/Product Information</h2>
-              <BusinessProfileForm initialProfile={profile} onSubmit={() => {}} submitLabel="Save Changes" />
+              <BusinessProfileForm
+                initialProfile={profile}
+                onSubmit={async (updatedProfile) => {
+                  if (!profile?.id) return;
+                  try {
+                    const response = await fetch('/api/business-profiles', {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ id: profile.id, updates: updatedProfile }),
+                    });
+                    if (!response.ok) {
+                      alert('Failed to update profile');
+                      return;
+                    }
+                    const result = await response.json();
+                    setProfile(result.business_profile);
+                    alert('Profile updated successfully.');
+                  } catch (err) {
+                    alert('Failed to update profile');
+                  }
+                }}
+                submitLabel="Save Changes"
+              />
             </div>
           )}
+
           {tab === "Influencers" && (
             <div>
               <h2 className="text-2xl font-bold mb-4">Recommended Influencers</h2>
               <div className="mb-6">
-                <SearchForm onSearch={doSearch} isLoading={searchLoading} />
+                <SearchForm
+                  onSearch={(query) => {
+                    // If query is empty, use business_profile_id for recommendations
+                    if (!query && profile?.id) {
+                      doSearch({ business_profile_id: profile.id });
+                    } else {
+                      doSearch({ query, business_profile_id: profile?.id });
+                    }
+                  }}
+                  isLoading={searchLoading}
+                />
               </div>
               <SearchResults
                 results={influencerResults}

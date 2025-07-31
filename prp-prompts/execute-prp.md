@@ -2,7 +2,7 @@
 
 Implement a feature using using the PRP file.
 
-## PRP File: `PRPs\brand-onboarding-profile.md`
+## PRP File: `PRPs\influencer-recommendation-engine.md`
 
 ## Execution Process
 
