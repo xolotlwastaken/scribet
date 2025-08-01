@@ -5,7 +5,7 @@ This prompt is designed to be reusable for **any technology stack or domain**, w
 
 ---
 
-## 📂 INPUT: `initial-prompts\influencer-recommendation-initial-prompt.md`
+## 📂 INPUT: `initial-prompts\influencer-outreach-initial-prompt.md`
 
 - The INPUT file contains:
   - Detailed **feature description** and scope

@@ -2,7 +2,7 @@
 
 Implement a feature using using the PRP file.
 
-## PRP File: `PRPs\influencer-recommendation-engine.md`
+## PRP File: `PRPs\influencer-outreach-feature.md`
 
 ## Execution Process
 
