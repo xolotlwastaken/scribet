@@ -13,12 +13,14 @@ interface InfluencerCardProps {
   influencer: InfluencerSearchResult
   onViewDetails: (id: string) => void
   onStartOutreach: (id: string) => void
+  businessProfileId?: string
 }
 
 export function InfluencerCard({
   influencer,
   onViewDetails,
   onStartOutreach,
+  businessProfileId,
 }: InfluencerCardProps) {
   return (
     <Card className="h-full">
@@ -91,6 +93,7 @@ export function InfluencerCard({
           </Button>
           <AddToCRMButton
             influencer={influencer}
+            businessProfileId={businessProfileId}
             size="sm"
             className="flex-1"
           />

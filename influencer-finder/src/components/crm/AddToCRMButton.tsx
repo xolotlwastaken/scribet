@@ -8,6 +8,7 @@ import { UserPlus, Check, Loader2 } from 'lucide-react'
 
 interface AddToCRMButtonProps {
   influencer: InfluencerSearchResult
+  businessProfileId?: string
   size?: 'sm' | 'default' | 'lg'
   variant?: 'default' | 'outline' | 'secondary'
   className?: string
@@ -15,11 +16,12 @@ interface AddToCRMButtonProps {
 
 export function AddToCRMButton({ 
   influencer, 
+  businessProfileId,
   size = 'sm', 
   variant = 'outline',
   className = ''
 }: AddToCRMButtonProps) {
-  const { addToCRM, isInCRM } = useCRMData()
+  const { addToCRM, isInCRM } = useCRMData(businessProfileId)
   const [isAdding, setIsAdding] = useState(false)
   
   const isAlreadyInCRM = isInCRM(influencer.id)

@@ -8,9 +8,11 @@ import Link from 'next/link'
 
 interface HeaderProps {
   user: User | null
+  brandName?: string
+  onBrandClick?: () => void
 }
 
-export function Header({ user }: HeaderProps) {
+export function Header({ user, brandName, onBrandClick }: HeaderProps) {
   const supabase = createClient()
 
   const handleSignOut = async () => {
@@ -23,9 +25,23 @@ export function Header({ user }: HeaderProps) {
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-8">
-            <Link href="/" className="text-2xl font-bold gradient-text">
-              InfluencerFinder
-            </Link>
+            <div className="flex items-center space-x-2">
+              <Link 
+                href={brandName ? "/dashboard" : "/"} 
+                className="text-2xl font-bold gradient-text hover:opacity-80 transition-opacity"
+                onClick={onBrandClick}
+              >
+                InfluencerFinder
+              </Link>
+              {brandName && (
+                <>
+                  <span className="text-muted-foreground">•</span>
+                  <span className="text-xl font-semibold text-foreground">
+                    {brandName}
+                  </span>
+                </>
+              )}
+            </div>
             
             {user && (
               <nav className="flex items-center space-x-4">
@@ -35,13 +51,6 @@ export function Header({ user }: HeaderProps) {
                 >
                   <Search className="h-4 w-4" />
                   <span>Search</span>
-                </Link>
-                <Link
-                  href="/dashboard/crm"
-                  className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors duration-200"
-                >
-                  <BarChart3 className="h-4 w-4" />
-                  <span>CRM</span>
                 </Link>
               </nav>
             )}

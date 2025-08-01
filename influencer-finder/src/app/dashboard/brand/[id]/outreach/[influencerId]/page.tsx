@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { crmQueries } from '@/lib/supabase/crm-queries'
 import { CRMRelationship } from '@/types/influencer'
+import { BusinessProfile } from '@/types/businessProfile'
 import { formatNumber } from '@/lib/utils'
 import { 
   ArrowLeft, 
@@ -53,15 +54,17 @@ const STATUS_CONFIG = {
   }
 }
 
-export default function CRMRelationshipPage() {
+export default function BrandInfluencerRelationshipPage() {
   const params = useParams()
   const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [relationship, setRelationship] = useState<CRMRelationship | null>(null)
+  const [profile, setProfile] = useState<BusinessProfile | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
-  const influencerId = params.id as string
+  const profileId = params.id as string
+  const influencerId = params.influencerId as string
 
   useEffect(() => {
     const supabase = createClient()
@@ -75,15 +78,31 @@ export default function CRMRelationshipPage() {
       }
 
       try {
+        // Verify user owns this business profile
+        const { data: profileData, error: profileError } = await supabase
+          .from('business_profiles')
+          .select('*')
+          .eq('id', profileId)
+          .eq('user_id', session.user.id)
+          .single()
+
+        if (profileError || !profileData) {
+          router.push('/dashboard/brand')
+          return
+        }
+
+        setProfile(profileData)
+
+        // Get the CRM relationship
         const rel = await crmQueries.getCRMRelationship(influencerId)
         if (!rel) {
-          router.push('/dashboard/crm')
+          router.push(`/dashboard/brand/${profileId}/outreach`)
           return
         }
         setRelationship(rel)
       } catch (error) {
         console.error('Failed to load relationship:', error)
-        router.push('/dashboard/crm')
+        router.push(`/dashboard/brand/${profileId}/outreach`)
       } finally {
         setIsLoading(false)
       }
@@ -100,7 +119,7 @@ export default function CRMRelationshipPage() {
     )
 
     return () => subscription.unsubscribe()
-  }, [router, influencerId])
+  }, [router, profileId, influencerId])
 
   const handleStatusUpdate = async (updates: {
     status?: 'draft' | 'sent' | 'replied' | 'interested' | 'ignored'
@@ -141,16 +160,16 @@ export default function CRMRelationshipPage() {
     )
   }
 
-  if (!relationship) {
+  if (!relationship || !profile) {
     return (
       <div className="min-h-screen bg-background">
         <Header user={user} />
         <div className="container mx-auto px-4 py-8">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-4">Relationship Not Found</h1>
-            <Button onClick={() => router.push('/dashboard/crm')}>
+            <Button onClick={() => router.push(`/dashboard/brand/${profileId}/outreach`)}>
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to CRM
+              Back to Outreach
             </Button>
           </div>
         </div>
@@ -168,19 +187,24 @@ export default function CRMRelationshipPage() {
       
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <Button
-              variant="outline"
-              onClick={() => router.push('/dashboard/crm')}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to CRM
-            </Button>
-            <Button onClick={() => setIsDialogOpen(true)} disabled={isUpdating}>
-              <MessageCircle className="mr-2 h-4 w-4" />
-              Update Status
-            </Button>
+          {/* Header with Business Profile Context */}
+          <div className="mb-6">
+            <div className="text-sm text-muted-foreground mb-2">
+              {profile.company_name} • Outreach Management
+            </div>
+            <div className="flex items-center justify-between">
+              <Button
+                variant="outline"
+                onClick={() => router.push(`/dashboard/brand/${profileId}/outreach`)}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Outreach
+              </Button>
+              <Button onClick={() => setIsDialogOpen(true)} disabled={isUpdating}>
+                <MessageCircle className="mr-2 h-4 w-4" />
+                Update Status
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -286,6 +310,31 @@ export default function CRMRelationshipPage() {
 
             {/* Sidebar */}
             <div className="space-y-6">
+              {/* Business Profile Context Card */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Campaign Context</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div>
+                    <p className="text-sm font-medium">Business Profile</p>
+                    <p className="text-sm text-muted-foreground">{profile.company_name}</p>
+                  </div>
+                  {profile.industry && (
+                    <div>
+                      <p className="text-sm font-medium">Industry</p>
+                      <p className="text-sm text-muted-foreground">{profile.industry}</p>
+                    </div>
+                  )}
+                  {profile.target_audience && (
+                    <div>
+                      <p className="text-sm font-medium">Target Audience</p>
+                      <p className="text-sm text-muted-foreground">{profile.target_audience}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
               {/* Timeline Card */}
               <Card>
                 <CardHeader>
@@ -299,7 +348,7 @@ export default function CRMRelationshipPage() {
                     <div className="flex items-start space-x-3">
                       <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                       <div className="flex-1">
-                        <p className="text-sm font-medium">Added to CRM</p>
+                        <p className="text-sm font-medium">Added to Outreach</p>
                         <p className="text-xs text-muted-foreground">
                           {formatDate(relationship.created_at)}
                         </p>

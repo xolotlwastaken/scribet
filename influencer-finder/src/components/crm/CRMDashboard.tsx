@@ -26,6 +26,7 @@ import {
 
 interface CRMDashboardProps {
   onViewDetails: (id: string) => void
+  businessProfileId?: string
 }
 
 const STATUS_FILTERS = [
@@ -37,7 +38,7 @@ const STATUS_FILTERS = [
   { value: 'ignored', label: 'No Response', icon: Clock },
 ]
 
-export function CRMDashboard({ onViewDetails }: CRMDashboardProps) {
+export function CRMDashboard({ onViewDetails, businessProfileId }: CRMDashboardProps) {
   const {
     relationships,
     isLoading,
@@ -45,7 +46,7 @@ export function CRMDashboard({ onViewDetails }: CRMDashboardProps) {
     updateRelationship,
     refresh,
     stats
-  } = useCRMData()
+  } = useCRMData(businessProfileId)
 
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
