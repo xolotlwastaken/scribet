@@ -8,18 +8,17 @@ import { formatNumber } from '@/lib/utils'
 import { CheckCircle, Users, MessageCircle } from 'lucide-react'
 import Image from 'next/image'
 import { AddToCRMButton } from '@/components/crm/AddToCRMButton'
+import { OutreachForm } from '@/components/brand/OutreachForm'
 
 interface InfluencerCardProps {
   influencer: InfluencerSearchResult
   onViewDetails: (id: string) => void
-  onStartOutreach: (id: string) => void
   businessProfileId?: string
 }
 
 export function InfluencerCard({
   influencer,
   onViewDetails,
-  onStartOutreach,
   businessProfileId,
 }: InfluencerCardProps) {
   return (
@@ -100,14 +99,20 @@ export function InfluencerCard({
         </div>
         
         <div className="flex space-x-2 mt-2">
-          <Button
-            size="sm"
-            onClick={() => onStartOutreach(influencer.id)}
-            className="flex-1"
-          >
-            <MessageCircle className="mr-1 h-4 w-4" />
-            Start Outreach
-          </Button>
+          <OutreachForm
+            influencer={influencer}
+            businessProfileId={businessProfileId}
+            onSuccess={() => {
+              // Success is now handled by the OutreachForm's toast system
+              // No need for additional alert here
+            }}
+            trigger={
+              <Button size="sm" className="flex-1">
+                <MessageCircle className="mr-1 h-4 w-4" />
+                Start Outreach
+              </Button>
+            }
+          />
         </div>
       </CardContent>
     </Card>

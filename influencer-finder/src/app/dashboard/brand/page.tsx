@@ -88,11 +88,6 @@ export default function BrandDashboardPage() {
     router.push(`/dashboard/influencers/${id}`)
   }
 
-  const handleStartOutreach = (id: string) => {
-    router.push(`/dashboard/influencers/${id}?tab=outreach`)
-  }
-
-
   return (
     <div className="min-h-screen bg-background">
       <Header user={user} />
@@ -137,7 +132,7 @@ export default function BrandDashboardPage() {
                   results={results}
                   isLoading={isSearching}
                   onViewDetails={handleViewDetails}
-                  onStartOutreach={handleStartOutreach}
+                  businessProfileId={activeProfileId}
                 />
               )}
             </>

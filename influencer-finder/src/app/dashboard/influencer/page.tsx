@@ -6,6 +6,8 @@ import { Header } from '@/components/layout/Header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { OutreachNotification } from '@/components/influencer/OutreachNotificationCompact'
+import { OutreachTestPanel } from '@/components/influencer/OutreachTestPanel'
 import { createClient } from '@/lib/supabase/client'
 import { User } from '@supabase/supabase-js'
 import { useRouter } from 'next/navigation'
@@ -17,7 +19,8 @@ import {
   CheckCircle,
   Clock,
   DollarSign,
-  Users
+  Users,
+  Mail
 } from 'lucide-react'
 
 export default function InfluencerDashboardPage() {
@@ -35,16 +38,50 @@ export default function InfluencerDashboardPage() {
     
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user)
+      if (user) {
+        fetchStats()
+      }
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null)
+        if (session?.user) {
+          fetchStats()
+        }
       }
     )
 
     return () => subscription.unsubscribe()
   }, [])
+
+  const fetchStats = async () => {
+    try {
+      const response = await fetch('/api/outreach/influencer', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        console.error('Failed to fetch stats')
+        return
+      }
+
+      const data = await response.json()
+      const requests = data.outreach || []
+      
+      setStats({
+        totalRequests: requests.length,
+        pendingRequests: requests.filter((r: any) => r.status === 'sent').length,
+        acceptedRequests: requests.filter((r: any) => r.status === 'interested').length,
+        earnings: 0 // This would need to be calculated based on accepted collaborations
+      })
+    } catch (error) {
+      console.error('Error fetching stats:', error)
+    }
+  }
 
   const quickActions = [
     {
@@ -188,6 +225,16 @@ export default function InfluencerDashboardPage() {
                   )
                 })}
               </div>
+            </div>
+
+            {/* Collaboration Requests */}
+            <div className="mb-8">
+              <OutreachNotification />
+            </div>
+
+            {/* Test Panel (temporary for debugging) */}
+            <div className="mb-8">
+              <OutreachTestPanel />
             </div>
 
             {/* Recent Activity */}

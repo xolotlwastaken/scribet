@@ -7,7 +7,6 @@ interface SearchResultsProps {
   results: InfluencerSearchResult[]
   isLoading: boolean
   onViewDetails: (id: string) => void
-  onStartOutreach: (id: string) => void
   businessProfileId?: string
 }
 
@@ -15,7 +14,6 @@ export function SearchResults({
   results,
   isLoading,
   onViewDetails,
-  onStartOutreach,
   businessProfileId,
 }: SearchResultsProps) {
   if (isLoading) {
@@ -55,7 +53,6 @@ export function SearchResults({
             key={influencer.id}
             influencer={influencer}
             onViewDetails={onViewDetails}
-            onStartOutreach={onStartOutreach}
             businessProfileId={businessProfileId}
           />
         ))}

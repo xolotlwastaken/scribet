@@ -71,10 +71,6 @@ export default function BrandSearchPage() {
     router.push(`/dashboard/influencers/${id}`)
   }
 
-  const handleStartOutreach = (id: string) => {
-    router.push(`/dashboard/influencers/${id}?tab=outreach`)
-  }
-
   const handleBrandClick = () => {
     router.push('/dashboard')
   }
@@ -118,18 +114,18 @@ export default function BrandSearchPage() {
 
           {/* Profile Context Summary */}
           <div className="mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-400">
-              <h3 className="font-medium text-blue-900">Industry Focus</h3>
-              <p className="text-sm text-blue-700 mt-1">{profile.industry}</p>
+            <div className="bg-card border border-border p-4 rounded-lg border-l-4 border-l-blue-500">
+              <h3 className="font-medium text-foreground">Industry Focus</h3>
+              <p className="text-sm text-muted-foreground mt-1">{profile.industry}</p>
             </div>
-            <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-400">
-              <h3 className="font-medium text-green-900">Target Audience</h3>
-              <p className="text-sm text-green-700 mt-1">{profile.target_audience}</p>
+            <div className="bg-card border border-border p-4 rounded-lg border-l-4 border-l-green-500">
+              <h3 className="font-medium text-foreground">Target Audience</h3>
+              <p className="text-sm text-muted-foreground mt-1">{profile.target_audience}</p>
             </div>
             {profile.collaboration_budget && (
-              <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-400">
-                <h3 className="font-medium text-purple-900">Budget Range</h3>
-                <p className="text-sm text-purple-700 mt-1">{profile.collaboration_budget}</p>
+              <div className="bg-card border border-border p-4 rounded-lg border-l-4 border-l-purple-500">
+                <h3 className="font-medium text-foreground">Budget Range</h3>
+                <p className="text-sm text-muted-foreground mt-1">{profile.collaboration_budget}</p>
               </div>
             )}
           </div>
@@ -151,7 +147,6 @@ export default function BrandSearchPage() {
               results={results}
               isLoading={isSearching}
               onViewDetails={handleViewDetails}
-              onStartOutreach={handleStartOutreach}
               businessProfileId={profileId}
             />
           </div>

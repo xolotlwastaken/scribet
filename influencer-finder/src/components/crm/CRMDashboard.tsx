@@ -244,6 +244,7 @@ export function CRMDashboard({ onViewDetails, businessProfileId }: CRMDashboardP
                 relationship={relationship}
                 onStatusUpdate={handleStatusUpdate}
                 onViewDetails={onViewDetails}
+                businessProfileId={businessProfileId}
               />
             ))}
           </div>

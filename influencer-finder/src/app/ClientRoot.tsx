@@ -1,5 +1,5 @@
 "use client";
-import { ToastProvider } from '@/components/ui/use-toast';
+import { ToastProvider } from '@/components/ui/toast-provider';
 
 export default function ClientRoot({ children }: { children: React.ReactNode }) {
   return <ToastProvider>{children}</ToastProvider>;

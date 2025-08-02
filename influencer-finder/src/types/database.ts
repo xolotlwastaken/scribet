@@ -36,6 +36,7 @@ export interface Database {
           id: string
           user_id: string
           influencer_id: string
+          business_profile_id: string | null
           status: 'draft' | 'sent' | 'replied' | 'ignored' | 'interested'
           message_content: string | null
           notes: string | null
@@ -47,12 +48,14 @@ export interface Database {
           id?: string
           user_id: string
           influencer_id: string
+          business_profile_id?: string | null
           status?: 'draft' | 'sent' | 'replied' | 'ignored' | 'interested'
           message_content?: string | null
           notes?: string | null
           contacted_at?: string | null
         }
         Update: {
+          business_profile_id?: string | null
           status?: 'draft' | 'sent' | 'replied' | 'ignored' | 'interested'
           message_content?: string | null
           notes?: string | null

@@ -12,10 +12,12 @@ import {
   Clock, 
   Mail, 
   UserPlus,
-  MoreHorizontal
+  MoreHorizontal,
+  Send
 } from 'lucide-react'
 import Image from 'next/image'
 import { StatusUpdateDialog } from './StatusUpdateDialog'
+import { OutreachForm } from '@/components/brand/OutreachForm'
 import { useState } from 'react'
 
 interface InfluencerStatusCardProps {
@@ -27,6 +29,7 @@ interface InfluencerStatusCardProps {
     contacted_at?: string
   }) => Promise<void>
   onViewDetails: (id: string) => void
+  businessProfileId?: string
 }
 
 const STATUS_CONFIG = {
@@ -60,7 +63,8 @@ const STATUS_CONFIG = {
 export function InfluencerStatusCard({ 
   relationship, 
   onStatusUpdate, 
-  onViewDetails 
+  onViewDetails,
+  businessProfileId 
 }: InfluencerStatusCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
@@ -190,15 +194,34 @@ export function InfluencerStatusCard({
             >
               View Details
             </Button>
-            <Button
-              size="sm"
-              onClick={() => setIsDialogOpen(true)}
-              className="flex-1"
-              disabled={isUpdating}
-            >
-              <MessageCircle className="mr-1 h-4 w-4" />
-              Update Status
-            </Button>
+            
+            {relationship.status === 'draft' ? (
+              <OutreachForm
+                influencer={influencer}
+                businessProfileId={businessProfileId}
+                onSuccess={() => {
+                  // Refresh the relationship data after successful outreach
+                  // This will trigger a re-fetch of CRM data in the parent component
+                  window.location.reload()
+                }}
+                trigger={
+                  <Button size="sm" className="flex-1">
+                    <Send className="mr-1 h-4 w-4" />
+                    Send Outreach
+                  </Button>
+                }
+              />
+            ) : (
+              <Button
+                size="sm"
+                onClick={() => setIsDialogOpen(true)}
+                className="flex-1"
+                disabled={isUpdating}
+              >
+                <MessageCircle className="mr-1 h-4 w-4" />
+                Update Status
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

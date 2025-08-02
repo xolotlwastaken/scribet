@@ -8,7 +8,6 @@ import {
   MessageCircle, 
   BarChart3, 
   Settings, 
-  Home,
   ChevronLeft
 } from 'lucide-react'
 
@@ -25,11 +24,6 @@ export function BrandProfileNavigation({
   const pathname = usePathname()
 
   const navigationItems = [
-    {
-      title: 'Overview',
-      href: `/dashboard/brand/${profileId}`,
-      icon: Home
-    },
     {
       title: 'Find Influencers',
       href: `/dashboard/brand/${profileId}/search`,
