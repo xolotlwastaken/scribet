@@ -73,57 +73,94 @@ A Next.js 15 feature set with:
 ### Backend Database Schema Context
 
 ```sql
--- Outreach tracking table
-CREATE TABLE outreach_records (
+-- Existing user_outreach table (from 20250126_crm_tables.sql)
+CREATE TABLE IF NOT EXISTS user_outreach (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    business_profile_id UUID REFERENCES business_profiles(id) ON DELETE CASCADE,
-    influencer_id UUID REFERENCES influencers(id) ON DELETE CASCADE,
-    message TEXT,
-    status VARCHAR(50) DEFAULT 'sent' CHECK (status IN ('sent', 'accepted', 'rejected', 'negotiating')),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    influencer_id UUID NOT NULL REFERENCES influencers(id) ON DELETE CASCADE,
+    status VARCHAR(50) DEFAULT 'draft' CHECK (status IN ('draft', 'sent', 'replied', 'ignored', 'interested')),
+    message_content TEXT,
+    notes TEXT,
+    contacted_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    UNIQUE(business_profile_id, influencer_id)
+    UNIQUE(user_id, influencer_id)
 );
 
 -- RLS policies
-ALTER TABLE outreach_records ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Business can access their own outreach" ON outreach_records
-    FOR ALL USING (auth.uid() = business_profile_id);
-CREATE POLICY "Influencer can access outreach sent to them" ON outreach_records
-    FOR SELECT USING (auth.uid() = influencer_id);
+ALTER TABLE user_outreach ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can only access their own outreach data" ON user_outreach
+    FOR ALL USING (auth.uid() = user_id);
 
 -- Indexes
-CREATE INDEX idx_outreach_business_id ON outreach_records(business_profile_id);
-CREATE INDEX idx_outreach_influencer_id ON outreach_records(influencer_id);
-CREATE INDEX idx_outreach_status ON outreach_records(status);
-CREATE INDEX idx_outreach_updated ON outreach_records(updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_outreach_user_id ON user_outreach(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_outreach_status ON user_outreach(status);
+CREATE INDEX IF NOT EXISTS idx_user_outreach_updated ON user_outreach(updated_at DESC);
 ```
 
 ### TypeScript Type Definitions
 
-#### `src/types/database.ts`
+#### `src/types/database.ts` (Existing)
 
 ```typescript
-export interface OutreachRecord {
-  id: string;
-  business_profile_id: string;
-  influencer_id: string;
-  message: string;
-  status: "sent" | "accepted" | "rejected" | "negotiating";
-  created_at: string;
-  updated_at: string;
+export interface Database {
+  public: {
+    Tables: {
+      user_outreach: {
+        Row: {
+          id: string;
+          user_id: string;
+          influencer_id: string;
+          status: "draft" | "sent" | "replied" | "ignored" | "interested";
+          message_content: string | null;
+          notes: string | null;
+          contacted_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          influencer_id: string;
+          status?: "draft" | "sent" | "replied" | "ignored" | "interested";
+          message_content?: string | null;
+          notes?: string | null;
+          contacted_at?: string | null;
+        };
+        Update: {
+          status?: "draft" | "sent" | "replied" | "ignored" | "interested";
+          message_content?: string | null;
+          notes?: string | null;
+          contacted_at?: string | null;
+        };
+      };
+    };
+  };
 }
 ```
 
-#### `src/types/crm.ts`
+#### `src/types/collaboration.ts` (Existing)
 
 ```typescript
-export type OutreachRecord =
-  Database["public"]["Tables"]["outreach_records"]["Row"];
-export type OutreachInsert =
-  Database["public"]["Tables"]["outreach_records"]["Insert"];
-export type OutreachUpdate =
-  Database["public"]["Tables"]["outreach_records"]["Update"];
+export interface CollaborationRequest {
+  id: string;
+  from_user_id: string; // Brand user
+  to_influencer_id: string; // Influencer profile
+  message: string;
+  collaboration_type: string;
+  proposed_rate?: number;
+  status: "pending" | "accepted" | "declined" | "negotiating";
+  response_message?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateCollaborationRequest {
+  to_influencer_id: string;
+  message: string;
+  collaboration_type: string;
+  proposed_rate?: number;
+}
 ```
 
 ### Environment Configuration
@@ -142,73 +179,115 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ### 1. Project Structure
 
 ```
-
-├── app/
-│   ├── dashboard/
+influencer-finder/
+├── src/
+│   ├── app/
+│   │   ├── dashboard/
+│   │   │   ├── brand/
+│   │   │   │   ├── page.tsx            # Brand dashboard with CRM
+│   │   │   │   └── [id]/page.tsx       # Individual brand profile
+│   │   │   └── influencer/
+│   │   │       └── page.tsx            # Influencer dashboard with notifications
+│   │   ├── api/
+│   │   │   ├── outreach/
+│   │   │   │   ├── route.ts            # Outreach creation and status update
+│   │   │   │   └── [id]/
+│   │   │   │       └── route.ts        # Individual outreach record operations
+│   │   │   ├── business-profiles/      # Existing API
+│   │   │   ├── generate-message/       # Existing API
+│   │   │   └── webhooks/               # Existing API
+│   ├── components/
+│   │   ├── brand/
+│   │   │   ├── OutreachForm.tsx        # Form for sending outreach messages
+│   │   │   └── BrandProfileSidebar.tsx # Existing component
+│   │   ├── influencer/
+│   │   │   └── OutreachNotification.tsx # Notification and response UI
 │   │   ├── crm/
-│   │   │   ├── page.tsx            # CRM dashboard with outreach history
-│   │   │   └── [id]/page.tsx       # Individual outreach record details
-│   ├── api/
-│   │   ├── outreach/
-│   │   │   ├── route.ts            # Outreach creation and status update
-│   │   │   └── [id]/route.ts       # Individual outreach record operations
-├── components/
-│   ├── brand/
-│   │   └── OutreachForm.tsx        # Form for sending outreach messages
-│   ├── influencer/
-│   │   └── OutreachNotification.tsx # Notification and response UI
-│   ├── crm/
-│   │   ├── OutreachTracker.tsx     # Outreach status/history display
-│   │   └── StatusBadge.tsx         # Status indicator
-├── types/
-│   ├── database.ts
-│   ├── crm.ts
-│   └── influencer.ts
+│   │   │   ├── CRMDashboard.tsx        # Existing CRM dashboard
+│   │   │   ├── InfluencerStatusCard.tsx # Existing status card
+│   │   │   ├── OutreachTracker.tsx     # Enhanced outreach tracking
+│   │   │   └── StatusUpdateDialog.tsx  # Existing status dialog
+│   │   ├── search/
+│   │   │   ├── SearchResults.tsx       # Existing search results
+│   │   │   └── InfluencerCard.tsx      # Existing influencer cards
+│   │   └── ui/                         # Existing UI components
+│   ├── types/
+│   │   ├── database.ts                 # Existing with user_outreach table
+│   │   ├── collaboration.ts            # Existing collaboration types
+│   │   ├── influencer.ts               # Existing influencer types
+│   │   └── businessProfile.ts          # Existing business profile types
+│   ├── hooks/
+│   │   ├── useCRMData.ts              # Existing CRM data hook
+│   │   └── useInfluencerSearch.ts      # Existing search hook
+│   └── lib/
+│       ├── supabase/                   # Existing Supabase integration
+│       └── utils/                      # Existing utilities
 ```
 
 ### 2. Data Flow Architecture
 
 1. **Outreach Flow**:
    ```
-   Business selects influencer(s) → OutreachForm → API → outreach_records table → CRM dashboard
+   Brand user selects influencer(s) → OutreachForm → API /api/outreach → user_outreach table → CRM dashboard
    ```
 2. **Notification Flow**:
    ```
-   Outreach record created/updated → Notification sent to influencer → Influencer responds → Status updated → Business notified
+   Outreach record created/updated → Notification sent to influencer → Influencer responds → Status updated → Brand notified
    ```
-3. **CRM Sync**:
+3. **CRM Integration**:
    ```
-   Outreach status changes → CRM dashboard updates for both business and influencer
+   Outreach status changes → CRMDashboard updates → Real-time sync using existing useCRMData hook
+   ```
+4. **Existing Integration Points**:
+   ```
+   Search Results → InfluencerCard → AddToCRMButton → OutreachForm → Status tracking
    ```
 
 ### 3. Core Implementation Components
 
-#### `src/components/brand/OutreachForm.tsx`
+#### `src/components/brand/OutreachForm.tsx` (New)
 
 ```typescript
-// ...existing code...
-// Form for composing and sending outreach messages
+// Form component for brand users to compose and send outreach messages
+// Integrates with existing InfluencerCard and search results
+// Uses Supabase client to insert into user_outreach table
+// Handles message validation, character limits, and submission states
 ```
 
-#### `src/components/influencer/OutreachNotification.tsx`
+#### `src/components/influencer/OutreachNotification.tsx` (New)
 
 ```typescript
-// ...existing code...
-// UI for influencer to view and respond to outreach
+// Notification UI for influencers to view and respond to outreach
+// Displays incoming collaboration requests from user_outreach table
+// Allows status updates (replied, interested, ignored)
+// Integrates with existing influencer dashboard
 ```
 
-#### `src/app/api/outreach/route.ts`
+#### `src/app/api/outreach/route.ts` (Enhance Existing)
 
 ```typescript
-// ...existing code...
 // API route for creating outreach records and updating status
+// POST: Create new outreach entry in user_outreach table
+// PUT: Update status, notes, and response messages
+// Implements proper RLS policies and error handling
 ```
 
-#### `src/components/crm/OutreachTracker.tsx`
+#### `src/components/crm/OutreachTracker.tsx` (Enhance Existing)
 
 ```typescript
-// ...existing code...
-// Displays outreach history and status for business/influencer
+// Enhanced version of existing CRMDashboard components
+// Displays outreach history and status for brand users
+// Real-time updates using existing useCRMData hook
+// Integrates with StatusUpdateDialog for manual status updates
+```
+
+#### `src/hooks/useCRMData.ts` (Enhance Existing)
+
+```typescript
+// Extend existing hook to include outreach-specific functionality
+// Add methods for sending outreach, updating status
+// Maintain existing relationship tracking capabilities
+// Add real-time subscriptions for outreach status changes
 ```
 
 ### 4. Error Handling, Validation, Loading States
@@ -221,33 +300,92 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 ### 5. Ordered Actionable Tasks
 
-1. Design and implement OutreachForm for business users
-2. Build API route for outreach record creation and status updates
-3. Integrate outreach history/status into CRM dashboard
-4. Implement notification system for influencers
-5. Build influencer response UI and API
-6. Synchronize status updates across dashboards
-7. Add error handling and loading states
-8. Test end-to-end flow for both business and influencer users
+1. **Enhance OutreachForm component for brand users**
+
+   - Create new form component in `src/components/brand/OutreachForm.tsx`
+   - Integrate with existing InfluencerCard component for direct outreach
+   - Add to brand dashboard and search results
+
+2. **Build/enhance API route for outreach operations**
+
+   - Implement `src/app/api/outreach/route.ts` for CRUD operations
+   - Ensure proper integration with existing `user_outreach` table
+   - Add proper error handling and validation
+
+3. **Extend existing CRM dashboard for outreach tracking**
+
+   - Enhance `src/components/crm/CRMDashboard.tsx` with outreach features
+   - Utilize existing `useCRMData` hook for data management
+   - Integrate with existing `StatusUpdateDialog` component
+
+4. **Implement notification system for influencers**
+
+   - Create `src/components/influencer/OutreachNotification.tsx`
+   - Add to existing influencer dashboard at `src/app/dashboard/influencer/page.tsx`
+   - Implement real-time notifications using Supabase subscriptions
+
+5. **Build influencer response UI and API**
+
+   - Add response handling to outreach API routes
+   - Create UI components for influencer interaction
+   - Integrate with existing influencer dashboard structure
+
+6. **Synchronize status updates across dashboards**
+
+   - Enhance existing `useCRMData` hook for real-time updates
+   - Ensure both brand and influencer dashboards stay in sync
+   - Implement optimistic UI updates
+
+7. **Add comprehensive error handling and loading states**
+
+   - Use existing UI components (toast, loading states)
+   - Implement proper error boundaries
+   - Add form validation and submission states
+
+8. **Test end-to-end flow for both user types**
+   - Test outreach creation from brand perspective
+   - Test notification and response from influencer perspective
+   - Verify CRM dashboard updates and real-time sync
 
 ## Validation Gates (Executable Steps)
 
 ### Development Commands
 
 ```bash
+# Navigate to the influencer-finder directory
+cd influencer-finder
+
+# Install dependencies
+npm install
+
+# Development and validation commands
+npm run dev
 npm run lint
 npm run type-check
 npm run build
 npm test
+
+# Supabase commands
+npx supabase db push
+npx supabase gen types typescript --project-id YOUR_PROJECT_REF > src/types/database.ts
 ```
 
-- Manual test: Send outreach, verify notifications, accept/reject, check CRM updates
+- Manual test: Send outreach from brand dashboard, verify notifications in influencer dashboard, update status, check CRM sync
 
 ### Database Setup Commands
 
 ```bash
+# Navigate to influencer-finder directory
+cd influencer-finder
+
+# Push existing migrations (user_outreach table already exists)
 npx supabase db push
+
+# Generate updated TypeScript types
 npx supabase gen types typescript --project-id YOUR_PROJECT_REF > src/types/database.ts
+
+# Reset database if needed (caution: will delete data)
+npx supabase db reset
 ```
 
 ### Quality Validation Steps
@@ -255,10 +393,21 @@ npx supabase gen types typescript --project-id YOUR_PROJECT_REF > src/types/data
 1. **Type Safety**: `npm run type-check` passes without errors
 2. **Linting**: `npm run lint` passes without warnings
 3. **Build**: `npm run build` completes successfully
-4. **Outreach Flow**: Outreach creation, notification, and response work for both parties
-5. **CRM Sync**: Status updates reflected in both dashboards
-6. **Responsive**: UI works on mobile and desktop
-7. **Performance**: Page load times under 3 seconds
+4. **Outreach Flow**:
+   - Brand user can send outreach from search results and CRM
+   - Outreach records are properly created in `user_outreach` table
+   - Brand dashboard shows outreach status and history
+5. **Notification System**:
+   - Influencers receive notifications for new outreach
+   - Influencer dashboard displays pending and historical outreach
+6. **Status Management**:
+   - Status updates (replied, interested, ignored) work correctly
+   - Changes are reflected in both brand and influencer dashboards
+7. **CRM Integration**:
+   - Existing CRM functionality is preserved and enhanced
+   - Real-time updates work using existing `useCRMData` hook
+8. **Responsive**: UI works on mobile and desktop using existing responsive design
+9. **Performance**: Page load times under 3 seconds, leveraging existing optimizations
 
 ## ✅ Quality Checklist
 
@@ -276,13 +425,16 @@ npx supabase gen types typescript --project-id YOUR_PROJECT_REF > src/types/data
 
 ## Known Gotchas & Important Notes
 
-1. **RLS Policies**: Test that only authorized users can access/update outreach records
-2. **Status Sync**: Ensure status changes are reflected in both dashboards in real time
-3. **Notification Delivery**: Handle notification failures gracefully
-4. **TypeScript**: Regenerate types after any schema changes
-5. **Environment Variables**: All required env vars must be set for app to function
-6. **Mobile Performance**: Test outreach and notification flows on slower connections
-7. **Error Boundaries**: Implement React error boundaries for graceful failure handling
+1. **Existing Database Schema**: The `user_outreach` table already exists with different status values (`draft`, `sent`, `replied`, `ignored`, `interested`) than originally planned
+2. **RLS Policies**: Test that existing RLS policies work correctly for both brand and influencer access patterns
+3. **Status Sync**: Leverage existing `useCRMData` hook for real-time updates instead of building new subscription logic
+4. **Integration Points**: Ensure new outreach features integrate seamlessly with existing CRM dashboard and search components
+5. **TypeScript**: Use existing type definitions in `src/types/database.ts` and `src/types/collaboration.ts`
+6. **Environment Variables**: All required env vars are already configured for the existing app
+7. **Mobile Performance**: Build upon existing responsive design patterns in current components
+8. **Error Boundaries**: Utilize existing error handling patterns and UI components
+9. **Component Architecture**: Follow existing component structure and naming conventions in the codebase
+10. **API Patterns**: Match existing API route patterns used in `/api/business-profiles/` and other endpoints
 
 ## Scoring
 
