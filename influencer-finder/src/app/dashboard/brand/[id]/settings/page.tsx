@@ -11,10 +11,12 @@ import { BusinessProfileForm } from '@/components/brand/BusinessProfileForm'
 import { BusinessProfile } from '@/types/businessProfile'
 import { Button } from '@/components/ui/button'
 import { AlertTriangle, Trash2 } from 'lucide-react'
+import { useToast } from '@/components/ui/toast-provider'
 
 export default function BrandSettingsPage() {
   const params = useParams()
   const router = useRouter()
+  const { showSuccess, showError } = useToast()
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [profile, setProfile] = useState<BusinessProfile | null>(null)
@@ -75,28 +77,28 @@ export default function BrandSettingsPage() {
     
     setIsUpdating(true)
     try {
-      const supabase = createClient()
-      
-      const { data, error } = await supabase
-        .from('business_profiles')
-        .update({
-          ...updatedProfile,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', profileId)
-        .eq('user_id', user.id)
-        .select()
-        .single()
+      const response = await fetch(`/api/business-profiles?id=eq.${profileId}&user_id=eq.${user.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updatedProfile),
+      })
 
-      if (error) {
-        throw error
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to update profile')
       }
 
-      setProfile(data)
-      alert('Profile updated successfully!')
+      const result = await response.json()
+      setProfile(result.business_profile)
+      showSuccess('Profile updated successfully!', 'Success')
     } catch (error) {
       console.error('Failed to update profile:', error)
-      alert('Failed to update profile. Please try again.')
+      showError(
+        error instanceof Error ? error.message : 'Failed to update profile. Please try again.',
+        'Update Failed'
+      )
     } finally {
       setIsUpdating(false)
     }
@@ -120,11 +122,14 @@ export default function BrandSettingsPage() {
         throw error
       }
 
-      alert('Business profile deleted successfully!')
+      showSuccess('Business profile deleted successfully!', 'Profile Deleted')
       router.push('/dashboard/brand')
     } catch (error) {
       console.error('Failed to delete profile:', error)
-      alert('Failed to delete profile. Please try again.')
+      showError(
+        error instanceof Error ? error.message : 'Failed to delete profile. Please try again.',
+        'Delete Failed'
+      )
     } finally {
       setIsDeleting(false)
       setShowDeleteConfirm(false)

@@ -11,10 +11,12 @@ import { BusinessProfile } from '@/types/businessProfile'
 import { BusinessProfileGrid } from '@/components/brand/BusinessProfileGrid'
 import { createClient } from '@/lib/supabase/client'
 import { User } from '@supabase/supabase-js'
+import { useToast } from '@/components/ui/toast-provider'
 
 export default function BrandDashboardPage() {
   const [user, setUser] = useState<User | null>(null)
   const router = useRouter()
+  const { showSuccess, showError } = useToast()
   const { results, isLoading: isSearching, search } = useInfluencerSearch()
   const [profiles, setProfiles] = useState<BusinessProfile[]>([])
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null)
@@ -31,19 +33,25 @@ export default function BrandDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ brand_profile: profileData }),
       });
-      setCreating(false);
+      
       if (!response.ok) {
-        alert('Failed to create profile');
-        return;
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create profile');
       }
+      
       const result = await response.json();
       const data = result.business_profile;
       setProfiles(prev => [...prev, data]);
       setActiveProfileId(data.id);
-      alert('Business profile created successfully.');
+      showSuccess('Business profile created successfully!', 'Profile Created');
     } catch (err) {
+      console.error('Failed to create profile:', err);
+      showError(
+        err instanceof Error ? err.message : 'Failed to create profile. Please try again.',
+        'Creation Failed'
+      );
+    } finally {
       setCreating(false);
-      alert('Failed to create profile');
     }
   };
 

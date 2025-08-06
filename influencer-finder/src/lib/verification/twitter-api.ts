@@ -60,7 +60,7 @@ export async function verifyTwitterProfile(username: string): Promise<Verificati
       success: true,
       platform: 'twitter',
       username: cleanUsername,
-      profile_data: mockUserData,
+      profile_data: mockUserData as unknown as Record<string, unknown>,
       verification_data: verificationData
     }
   } catch (error) {
@@ -86,7 +86,7 @@ export async function getTwitterProfile(username: string): Promise<SocialProfile
       return null
     }
 
-    const data = verificationResult.profile_data as TwitterUserData
+    const data = verificationResult.profile_data as unknown as TwitterUserData
 
     return {
       platform: 'twitter',

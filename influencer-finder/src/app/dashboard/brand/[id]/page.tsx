@@ -13,6 +13,7 @@ import { useCRMData } from '@/hooks/useCRMData';
 import { SearchForm } from '@/components/search/SearchForm';
 import { SearchResults } from '@/components/search/SearchResults';
 import { CRMDashboard } from '@/components/crm/CRMDashboard';
+import { useToast } from '@/components/ui/toast-provider';
 
 const TABS = [
   { key: "Profile", label: "Profile", icon: User },
@@ -23,6 +24,7 @@ const TABS = [
 export default function BrandProfilePage() {
   const router = useRouter();
   const params = useParams();
+  const { showSuccess, showError } = useToast();
   const id = params?.id as string;
   const [tab, setTab] = useState("Profile");
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
@@ -117,20 +119,24 @@ export default function BrandProfilePage() {
                 onSubmit={async (updatedProfile) => {
                   if (!profile?.id) return;
                   try {
-                    const response = await fetch('/api/business-profiles', {
+                    const response = await fetch(`/api/business-profiles?id=eq.${profile.id}`, {
                       method: 'PATCH',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ id: profile.id, updates: updatedProfile }),
+                      body: JSON.stringify(updatedProfile),
                     });
                     if (!response.ok) {
-                      alert('Failed to update profile');
-                      return;
+                      const errorData = await response.json();
+                      throw new Error(errorData.error || 'Failed to update profile');
                     }
                     const result = await response.json();
                     setProfile(result.business_profile);
-                    alert('Profile updated successfully.');
+                    showSuccess('Profile updated successfully!', 'Success');
                   } catch (err) {
-                    alert('Failed to update profile');
+                    console.error('Failed to update profile:', err);
+                    showError(
+                      err instanceof Error ? err.message : 'Failed to update profile. Please try again.',
+                      'Update Failed'
+                    );
                   }
                 }}
                 submitLabel="Save Changes"
@@ -158,7 +164,6 @@ export default function BrandProfilePage() {
                 results={influencerResults}
                 isLoading={searchLoading}
                 onViewDetails={() => {}}
-                onStartOutreach={() => {}}
               />
               {searchError && <div className="text-destructive mt-4">{searchError}</div>}
             </div>
