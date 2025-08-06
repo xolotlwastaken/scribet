@@ -117,34 +117,6 @@ export default function BrandDashboardPage() {
             onCreateProfile={handleCreateProfile}
             creating={creating}
           />
-
-          {/* Influencer Search (scoped to active profile) */}
-          {activeProfileId && (
-            <>
-              <div className="text-center space-y-4 mt-8">
-                <h2 className="text-2xl font-bold text-foreground">Find Influencers for Selected Profile</h2>
-                <p className="text-muted-foreground">Describe your product and discover relevant influencers using AI-powered semantic search.</p>
-              </div>
-              <SearchForm
-                onSearch={(query) => {
-                  if (!query && activeProfileId) {
-                    search({ business_profile_id: activeProfileId });
-                  } else {
-                    search({ query, business_profile_id: activeProfileId });
-                  }
-                }}
-                isLoading={isSearching}
-              />
-              {(results.length > 0 || isSearching) && (
-                <SearchResults
-                  results={results}
-                  isLoading={isSearching}
-                  onViewDetails={handleViewDetails}
-                  businessProfileId={activeProfileId}
-                />
-              )}
-            </>
-          )}
         </div>
       </main>
     </div>

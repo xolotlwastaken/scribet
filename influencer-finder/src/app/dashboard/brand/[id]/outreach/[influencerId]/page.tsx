@@ -249,7 +249,7 @@ export default function BrandInfluencerRelationshipPage() {
                       <div>
                         <Button variant="outline" size="sm" asChild>
                           <a 
-                            href={`https://twitter.com/${influencer.username}`} 
+                            href={`https://www.reddit.com/user/${influencer.username}`} 
                             target="_blank" 
                             rel="noopener noreferrer"
                           >
@@ -299,7 +299,7 @@ export default function BrandInfluencerRelationshipPage() {
                   {relationship.notes && (
                     <div>
                       <h3 className="font-semibold mb-2">Personal Notes</h3>
-                      <div className="bg-blue-50 p-4 rounded-md border-l-4 border-blue-400">
+                      <div className="bg-muted p-4 rounded-md">
                         <p className="whitespace-pre-wrap">{relationship.notes}</p>
                       </div>
                     </div>

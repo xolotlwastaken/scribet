@@ -232,11 +232,6 @@ export default function InfluencerDashboardPage() {
               <OutreachNotification />
             </div>
 
-            {/* Test Panel (temporary for debugging) */}
-            <div className="mb-8">
-              <OutreachTestPanel />
-            </div>
-
             {/* Recent Activity */}
             <Card>
               <CardHeader>

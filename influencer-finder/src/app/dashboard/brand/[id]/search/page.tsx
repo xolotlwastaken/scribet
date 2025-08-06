@@ -68,7 +68,10 @@ export default function BrandSearchPage() {
   }, [router, profileId])
 
   const handleViewDetails = (id: string) => {
-    router.push(`/dashboard/influencers/${id}`)
+    const influencer = results.find((inf: any) => inf.id === id);
+    if (influencer?.username) {
+      window.open(`https://www.reddit.com/user/${influencer.username}`, '_blank');
+    }
   }
 
   const handleBrandClick = () => {

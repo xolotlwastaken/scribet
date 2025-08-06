@@ -215,7 +215,7 @@ export function CRMDashboard({ onViewDetails, businessProfileId }: CRMDashboardP
               <p className="text-muted-foreground mb-4">
                 Start by searching for influencers and adding them to your CRM to track outreach.
               </p>
-              <Button onClick={() => window.location.href = '/dashboard'}>
+              <Button onClick={() => window.location.href = `/dashboard/brand/${businessProfileId}/search`}>
                 Go to Search
               </Button>
             </div>

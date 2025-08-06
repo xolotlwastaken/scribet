@@ -167,18 +167,27 @@ export function OutreachNotification({ className }: OutreachNotificationProps) {
 
         {!error && recentRequests.length > 0 && (
           <div className="space-y-4">
+
             {recentRequests.map((request) => (
-              <div key={request.id} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
+              <div
+                key={request.id}
+                className="border border-muted-200 rounded-xl p-6 bg-muted shadow-sm hover:shadow-md transition-shadow"
+              >
                 <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center space-x-3">
-                    <div className="bg-blue-100 p-2 rounded-lg">
-                      <Building className="h-4 w-4 text-blue-600" />
+                  <div className="flex items-center gap-4">
+                    <div className="bg-primary/10 p-4 rounded-full border border-muted-200">
+                      <Building className="h-6 w-6 text-primary" />
                     </div>
                     <div>
-                      <h4 className="font-medium text-sm">
-                        {request.business_profile?.company_name || 'Unknown Brand'}
-                      </h4>
-                      <p className="text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-bold text-lg text-foreground">
+                          {request.business_profile?.company_name || 'Unknown Brand'}
+                        </h4>
+                        {request.status === 'sent' && (
+                          <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-accent text-accent-foreground border border-accent">New</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
                         {request.business_profile?.company_description}
                       </p>
                     </div>
@@ -187,24 +196,24 @@ export function OutreachNotification({ className }: OutreachNotificationProps) {
                     {request.status === 'sent' ? 'New' : request.status}
                   </Badge>
                 </div>
-                
-                <p className="text-sm text-gray-700 mb-3 line-clamp-2">
-                  {request.message_content || 'No message provided'}
-                </p>
-                
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <div className="flex items-center space-x-1">
-                    <Calendar className="h-3 w-3" />
+                <div className="bg-background p-4 rounded-lg border border-muted-200 mb-3">
+                  <p className="text-base text-foreground line-clamp-2">
+                    {request.message_content || 'No message provided'}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
+                  <div className="flex items-center gap-1">
+                    <Calendar className="h-4 w-4" />
                     <span>
                       {format(parseISO(request.created_at), 'MMM d, yyyy')}
                     </span>
                   </div>
                   {request.status === 'sent' && (
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="secondary"
                       size="sm"
                       onClick={() => router.push('/dashboard/influencer/requests')}
-                      className="h-6 text-xs"
+                      className="h-7 px-4 text-xs font-semibold rounded-md bg-primary text-primary-foreground hover:bg-primary/90 border-none shadow-none"
                     >
                       Respond
                     </Button>

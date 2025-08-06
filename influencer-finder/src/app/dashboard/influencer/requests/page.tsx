@@ -348,91 +348,89 @@ export default function InfluencerRequestsPage() {
 
                     <div className="space-y-4">
                       {filteredRequests.map((request) => (
-                        <Card key={request.id} className="hover:shadow-md transition-shadow">
-                          <CardContent className="p-6">
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1 space-y-4">
-                                {/* Brand Info */}
-                                <div className="flex items-start justify-between">
-                                  <div className="flex items-center space-x-4">
-                                    <div className="bg-blue-100 p-3 rounded-lg">
-                                      <Building className="h-6 w-6 text-blue-600" />
-                                    </div>
-                                    <div>
-                                      <h3 className="font-semibold text-lg">
-                                        {request.business_profile?.company_name || 'Unknown Brand'}
-                                      </h3>
-                                      <p className="text-sm text-muted-foreground">
-                                        {request.business_profile?.company_description}
-                                      </p>
-                                      {request.business_profile?.website && (
-                                        <a 
-                                          href={request.business_profile.website}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="inline-flex items-center space-x-1 text-sm text-blue-600 hover:text-blue-800"
-                                        >
-                                          <Globe className="h-3 w-3" />
-                                          <span>Visit Website</span>
-                                          <ExternalLink className="h-3 w-3" />
-                                        </a>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center space-x-2">
-                                    <Badge className={getStatusColor(request.status)}>
-                                      {getStatusIcon(request.status)}
-                                      <span className="ml-1 capitalize">{request.status}</span>
-                                    </Badge>
-                                  </div>
+                        <Card key={request.id} className="rounded-xl border border-muted-200 bg-background shadow-sm hover:shadow-md transition-shadow">
+                          <CardContent className="p-6 md:p-8">
+                            <div className="flex items-start gap-4 md:gap-6">
+                              {/* Brand Icon */}
+                              <div className="flex-shrink-0">
+                                <div className="bg-primary/10 p-3 md:p-4 rounded-full border border-muted-200 flex items-center justify-center">
+                                  <Building className="h-7 w-7 md:h-8 md:w-8 text-primary" />
                                 </div>
+                              </div>
+                              <div className="flex-1 space-y-5 md:space-y-6">
+                                {/* Brand Info */}
+                                <div className="flex items-center gap-3 md:gap-4">
+                                  <h3 className="font-bold text-xl md:text-2xl text-foreground">
+                                    {request.business_profile?.company_name || 'Unknown Brand'}
+                                  </h3>
+                                  <Badge className={getStatusColor(request.status)}>
+                                    {getStatusIcon(request.status)}
+                                    <span className="ml-1 capitalize">{request.status}</span>
+                                  </Badge>
+                                </div>
+                                {request.business_profile?.company_description && (
+                                  <p className="text-base text-muted-foreground">
+                                    {request.business_profile.company_description}
+                                  </p>
+                                )}
+                                {request.business_profile?.website && (
+                                  <a 
+                                    href={request.business_profile.website}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                                  >
+                                    <Globe className="h-4 w-4" />
+                                    <span>Visit Website</span>
+                                    <ExternalLink className="h-4 w-4" />
+                                  </a>
+                                )}
 
                                 {/* Message Content */}
-                                <div className="bg-gray-50 p-4 rounded-lg">
-                                  <h4 className="font-medium mb-2">Message:</h4>
-                                  <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                                <div className="bg-muted/70 p-4 md:p-6 rounded-lg border border-muted-200">
+                                  <h4 className="font-semibold mb-2 text-foreground">Message:</h4>
+                                  <p className="text-base text-foreground whitespace-pre-wrap">
                                     {request.message_content || 'No message provided'}
                                   </p>
                                 </div>
 
                                 {/* Notes */}
                                 {request.notes && (
-                                  <div className="bg-blue-50 p-4 rounded-lg">
-                                    <h4 className="font-medium mb-2">Notes:</h4>
-                                    <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                                  <div className="bg-blue-50/80 p-4 rounded-lg border border-blue-100">
+                                    <h4 className="font-semibold mb-2 text-blue-900">Notes:</h4>
+                                    <p className="text-base text-blue-900 whitespace-pre-wrap">
                                       {request.notes}
                                     </p>
                                   </div>
                                 )}
 
                                 {/* Metadata */}
-                                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                                  <div className="flex items-center space-x-4">
-                                    <div className="flex items-center space-x-1">
-                                      <Calendar className="h-4 w-4" />
+                                <div className="flex flex-wrap items-center gap-4 md:gap-6 text-xs md:text-sm text-muted-foreground">
+                                  <div className="flex items-center gap-2">
+                                    <Calendar className="h-4 w-4" />
+                                    <span>
+                                      Received {format(parseISO(request.created_at), 'MMM d, yyyy')}
+                                    </span>
+                                  </div>
+                                  {request.contacted_at && (
+                                    <div className="flex items-center gap-2">
+                                      <Clock className="h-4 w-4" />
                                       <span>
-                                        Received {format(parseISO(request.created_at), 'MMM d, yyyy')}
+                                        Contacted {format(parseISO(request.contacted_at), 'MMM d, yyyy')}
                                       </span>
                                     </div>
-                                    {request.contacted_at && (
-                                      <div className="flex items-center space-x-1">
-                                        <Clock className="h-4 w-4" />
-                                        <span>
-                                          Contacted {format(parseISO(request.contacted_at), 'MMM d, yyyy')}
-                                        </span>
-                                      </div>
-                                    )}
-                                  </div>
+                                  )}
                                 </div>
 
                                 {/* Action Buttons */}
                                 {request.status === 'sent' && (
-                                  <div className="flex items-center space-x-3 pt-4 border-t">
+                                  <div className="flex flex-wrap items-center gap-3 pt-4 border-t mt-4">
                                     <Dialog>
                                       <DialogTrigger asChild>
                                         <Button 
                                           variant="default"
                                           onClick={() => setSelectedRequest(request)}
+                                          className="bg-gradient-to-r from-blue-500 to-blue-700 text-white shadow-md hover:from-blue-600 hover:to-blue-800"
                                         >
                                           <Check className="h-4 w-4 mr-2" />
                                           Accept
