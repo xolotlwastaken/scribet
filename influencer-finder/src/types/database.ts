@@ -62,6 +62,69 @@ export interface Database {
           contacted_at?: string | null
         }
       }
+      chat_conversations: {
+        Row: {
+          id: string
+          outreach_id: string
+          brand_user_id: string
+          influencer_id: string
+          last_message_id: string | null
+          last_message_at: string | null
+          brand_last_read_at: string | null
+          influencer_last_read_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          outreach_id: string
+          brand_user_id: string
+          influencer_id: string
+          last_message_id?: string | null
+          last_message_at?: string | null
+          brand_last_read_at?: string | null
+          influencer_last_read_at?: string | null
+        }
+        Update: {
+          last_message_id?: string | null
+          last_message_at?: string | null
+          brand_last_read_at?: string | null
+          influencer_last_read_at?: string | null
+        }
+      }
+      chat_messages: {
+        Row: {
+          id: string
+          conversation_id: string
+          sender_id: string
+          sender_type: 'brand' | 'influencer'
+          content: string
+          message_type: 'text' | 'file' | 'system'
+          file_url: string | null
+          file_name: string | null
+          file_size: number | null
+          is_edited: boolean
+          edited_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          conversation_id: string
+          sender_id: string
+          sender_type: 'brand' | 'influencer'
+          content: string
+          message_type?: 'text' | 'file' | 'system'
+          file_url?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          is_edited?: boolean
+        }
+        Update: {
+          content?: string
+          is_edited?: boolean
+          edited_at?: string | null
+        }
+      }
     }
     Functions: {
       match_influencers: {

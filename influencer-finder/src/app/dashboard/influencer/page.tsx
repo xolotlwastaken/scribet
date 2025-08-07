@@ -92,6 +92,13 @@ export default function InfluencerDashboardPage() {
       color: 'bg-blue-500'
     },
     {
+      title: 'Brand Messages',
+      description: 'Chat with brands about collaborations',
+      icon: Mail,
+      href: '/dashboard/influencer/chat',
+      color: 'bg-indigo-500'
+    },
+    {
       title: 'View Requests',
       description: 'See collaboration requests from brands',
       icon: MessageSquare,
@@ -179,7 +186,7 @@ export default function InfluencerDashboardPage() {
             {/* Quick Actions */}
             <div>
               <h2 className="text-2xl font-bold text-foreground mb-6">Quick Actions</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {quickActions.map((action) => {
                   const Icon = action.icon
                   return (

@@ -8,7 +8,8 @@ import {
   MessageCircle, 
   BarChart3, 
   Settings, 
-  ChevronLeft
+  ChevronLeft,
+  MessagesSquare
 } from 'lucide-react'
 
 interface BrandProfileNavigationProps {
@@ -33,6 +34,11 @@ export function BrandProfileNavigation({
       title: 'Outreach & CRM',
       href: `/dashboard/brand/${profileId}/outreach`,
       icon: MessageCircle
+    },
+    {
+      title: 'Chat',
+      href: `/dashboard/brand/${profileId}/chat`,
+      icon: MessagesSquare
     },
     {
       title: 'Analytics',

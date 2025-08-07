@@ -2,7 +2,7 @@
 
 Implement a feature using using the PRP file.
 
-## PRP File: `PRPs\influencer-outreach-feature.md`
+## PRP File: `PRPs\influencer-brand-chat-system.md`
 
 ## Execution Process
 

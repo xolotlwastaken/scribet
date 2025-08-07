@@ -9,7 +9,8 @@ import {
   BarChart3, 
   Settings, 
   Home,
-  ChevronLeft
+  ChevronLeft,
+  MessagesSquare
 } from 'lucide-react'
 
 interface BrandProfileSidebarProps {
@@ -44,6 +45,12 @@ export function BrandProfileSidebar({
       href: `/dashboard/brand/${profileId}/outreach`,
       icon: MessageCircle,
       description: 'Manage your influencer relationships'
+    },
+    {
+      title: 'Chat',
+      href: `/dashboard/brand/${profileId}/chat`,
+      icon: MessagesSquare,
+      description: 'Real-time messaging with influencers'
     },
     {
       title: 'Analytics',

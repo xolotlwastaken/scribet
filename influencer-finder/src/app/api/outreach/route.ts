@@ -123,6 +123,46 @@ export async function POST(request: Request) {
     // like SendGrid, Mailgun, or Resend to actually send the email
     // For now, we're just storing the outreach record
 
+    // Auto-create chat conversation for this outreach
+    try {
+      console.log('Creating chat conversation for outreach:', outreachRecord.id)
+      const { data: conversation, error: conversationError } = await supabase
+        .from('chat_conversations')
+        .insert({
+          outreach_id: outreachRecord.id,
+          brand_user_id: user.id,
+          influencer_id: outreachRecord.influencer_id
+        })
+        .select()
+        .single()
+
+      if (conversationError) {
+        console.error('Error creating conversation:', conversationError)
+        // Don't fail the outreach if conversation creation fails
+        // The conversation can be created later when first message is sent
+      } else {
+        console.log('Successfully created conversation:', conversation.id)
+        
+        // Add system message to indicate conversation start
+        const { error: messageError } = await supabase
+          .from('chat_messages')
+          .insert({
+            conversation_id: conversation.id,
+            sender_id: user.id,
+            sender_type: 'brand',
+            content: `Outreach sent: "${subject}"\n\n${message}`,
+            message_type: 'system'
+          })
+
+        if (messageError) {
+          console.error('Error creating initial message:', messageError)
+        }
+      }
+    } catch (error) {
+      console.error('Unexpected error creating conversation:', error)
+      // Continue with successful outreach response
+    }
+
     return NextResponse.json({
       message: 'Outreach sent successfully',
       outreach: outreachRecord

@@ -18,7 +18,9 @@ import {
 import Image from 'next/image'
 import { StatusUpdateDialog } from './StatusUpdateDialog'
 import { OutreachForm } from '@/components/brand/OutreachForm'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { chatQueries } from '@/lib/chat-queries'
 
 interface InfluencerStatusCardProps {
   relationship: CRMRelationship
@@ -68,10 +70,41 @@ export function InfluencerStatusCard({
 }: InfluencerStatusCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
+  const [hasConversation, setHasConversation] = useState(false)
+  const [conversationId, setConversationId] = useState<string | null>(null)
+  const router = useRouter()
   
   const { influencer } = relationship
   const statusConfig = STATUS_CONFIG[relationship.status]
   const StatusIcon = statusConfig.icon
+
+  // Check if conversation exists for this outreach
+  useEffect(() => {
+    if (relationship.id && relationship.status !== 'draft') {
+      checkConversation()
+    }
+  }, [relationship.id, relationship.status])
+
+  const checkConversation = async () => {
+    try {
+      const conversations = await chatQueries.getConversations()
+      const conversation = conversations.find(conv => conv.outreach_id === relationship.id)
+      if (conversation) {
+        setHasConversation(true)
+        setConversationId(conversation.id)
+      }
+    } catch (error) {
+      console.error('Error checking conversation:', error)
+    }
+  }
+
+  const handleOpenChat = () => {
+    if (conversationId) {
+      router.push(`/dashboard/brand/${businessProfileId}/chat?conversation=${conversationId}`)
+    } else {
+      router.push(`/dashboard/brand/${businessProfileId}/chat`)
+    }
+  }
 
   const handleStatusUpdate = async (updates: {
     status?: 'draft' | 'sent' | 'replied' | 'interested' | 'ignored'
@@ -83,6 +116,10 @@ export function InfluencerStatusCard({
     try {
       await onStatusUpdate(influencer.id, updates)
       setIsDialogOpen(false)
+      // Recheck conversation after status update
+      if (updates.status === 'sent') {
+        setTimeout(checkConversation, 1000) // Give time for conversation to be created
+      }
     } catch (error) {
       console.error('Failed to update status:', error)
     } finally {
@@ -212,15 +249,29 @@ export function InfluencerStatusCard({
                 }
               />
             ) : (
-              <Button
-                size="sm"
-                onClick={() => setIsDialogOpen(true)}
-                className="flex-1"
-                disabled={isUpdating}
-              >
-                <MessageCircle className="mr-1 h-4 w-4" />
-                Update Status
-              </Button>
+              <>
+                {hasConversation ? (
+                  <Button
+                    size="sm"
+                    onClick={handleOpenChat}
+                    className="flex-1"
+                    variant="default"
+                  >
+                    <MessageCircle className="mr-1 h-4 w-4" />
+                    Open Chat
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => setIsDialogOpen(true)}
+                    className="flex-1"
+                    disabled={isUpdating}
+                  >
+                    <MessageCircle className="mr-1 h-4 w-4" />
+                    Update Status
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </CardContent>
