@@ -41,13 +41,13 @@ export class CRMQueries {
   }
 
   // Get a specific CRM relationship
-  async getCRMRelationship(influencerId: string): Promise<CRMRelationship | null> {
+  async getCRMRelationship(influencerId: string, businessProfileId?: string): Promise<CRMRelationship | null> {
     const { data: session } = await this.supabase.auth.getSession()
     if (!session.session?.user) {
       throw new Error('User not authenticated')
     }
 
-    const { data, error } = await this.supabase
+    let query = this.supabase
       .from('user_outreach')
       .select(`
         *,
@@ -55,7 +55,13 @@ export class CRMQueries {
       `)
       .eq('user_id', session.session.user.id)
       .eq('influencer_id', influencerId)
-      .single()
+
+    // Filter by business profile if provided
+    if (businessProfileId) {
+      query = query.eq('business_profile_id', businessProfileId)
+    }
+
+    const { data, error } = await query.single()
 
     if (error) {
       if (error.code === 'PGRST116') {
@@ -69,14 +75,14 @@ export class CRMQueries {
   }
 
   // Add influencer to CRM (create relationship)
-  async addToCRM(influencerId: string, initialNotes?: string): Promise<CRMRelationship> {
+  async addToCRM(influencerId: string, initialNotes?: string, businessProfileId?: string): Promise<CRMRelationship> {
     const { data: session } = await this.supabase.auth.getSession()
     if (!session.session?.user) {
       throw new Error('User not authenticated')
     }
 
-    // Check if relationship already exists
-    const existing = await this.getCRMRelationship(influencerId)
+    // Check if relationship already exists for this specific business profile
+    const existing = await this.getCRMRelationship(influencerId, businessProfileId)
     if (existing) {
       return existing
     }
@@ -84,6 +90,7 @@ export class CRMQueries {
     const insertData: OutreachInsert = {
       user_id: session.session.user.id,
       influencer_id: influencerId,
+      business_profile_id: businessProfileId,
       status: 'draft',
       notes: initialNotes || null,
     }
@@ -113,7 +120,8 @@ export class CRMQueries {
       notes?: string | null
       message_content?: string | null
       contacted_at?: string
-    }
+    },
+    businessProfileId?: string
   ): Promise<CRMRelationship> {
     const { data: session } = await this.supabase.auth.getSession()
     if (!session.session?.user) {
@@ -125,11 +133,18 @@ export class CRMQueries {
       ...(updates.status === 'sent' && !updates.contacted_at && { contacted_at: new Date().toISOString() })
     }
 
-    const { data, error } = await this.supabase
+    let query = this.supabase
       .from('user_outreach')
       .update(updateData)
       .eq('user_id', session.session.user.id)
       .eq('influencer_id', influencerId)
+
+    // Filter by business profile if provided
+    if (businessProfileId) {
+      query = query.eq('business_profile_id', businessProfileId)
+    }
+
+    const { data, error } = await query
       .select(`
         *,
         influencer:influencers (*)

@@ -41,12 +41,13 @@ export async function POST(request: Request) {
 
     console.log('User authenticated:', user.id)
 
-    // Check if outreach record already exists
+    // Check if outreach record already exists for this specific combination
     const { data: existingOutreach, error: checkError } = await supabase
       .from('user_outreach')
       .select('id, status')
       .eq('user_id', user.id)
       .eq('influencer_id', influencer_id)
+      .eq('business_profile_id', business_profile_id)
       .single()
 
     if (checkError && checkError.code !== 'PGRST116') {

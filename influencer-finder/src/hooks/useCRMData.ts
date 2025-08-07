@@ -44,7 +44,7 @@ export function useCRMData(businessProfileId?: string) {
       setRelationships(prev => [optimisticRelationship, ...prev])
 
       // Make actual API call
-      const newRelationship = await crmQueries.addToCRM(influencerId, initialNotes)
+      const newRelationship = await crmQueries.addToCRM(influencerId, initialNotes, businessProfileId)
       
       // Replace optimistic update with real data
       setRelationships(prev => 
@@ -84,7 +84,7 @@ export function useCRMData(businessProfileId?: string) {
       )
 
       // Make actual API call
-      const updatedRelationship = await crmQueries.updateRelationship(influencerId, updates)
+      const updatedRelationship = await crmQueries.updateRelationship(influencerId, updates, businessProfileId)
       
       // Replace with real data
       setRelationships(prev => 

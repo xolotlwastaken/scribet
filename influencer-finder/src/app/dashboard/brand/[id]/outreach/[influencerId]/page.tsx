@@ -93,8 +93,8 @@ export default function BrandInfluencerRelationshipPage() {
 
         setProfile(profileData)
 
-        // Get the CRM relationship
-        const rel = await crmQueries.getCRMRelationship(influencerId)
+        // Get the CRM relationship - filter by business profile to avoid duplicates
+        const rel = await crmQueries.getCRMRelationship(influencerId, profileId)
         if (!rel) {
           router.push(`/dashboard/brand/${profileId}/outreach`)
           return
@@ -131,7 +131,7 @@ export default function BrandInfluencerRelationshipPage() {
     
     setIsUpdating(true)
     try {
-      const updatedRelationship = await crmQueries.updateRelationship(influencerId, updates)
+      const updatedRelationship = await crmQueries.updateRelationship(influencerId, updates, profileId)
       setRelationship(updatedRelationship)
       setIsDialogOpen(false)
     } catch (error) {
