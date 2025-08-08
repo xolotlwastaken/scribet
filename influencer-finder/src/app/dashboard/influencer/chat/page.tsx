@@ -168,35 +168,6 @@ function InfluencerChatPageContent() {
                 influencerProfileId={influencerProfile.id}
               />
             </Card>
-
-            {/* Tips for Influencers */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">🚀 Collaboration Tips</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid md:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <h4 className="font-semibold mb-2">Maximizing Opportunities</h4>
-                    <ul className="space-y-1 text-muted-foreground">
-                      <li>• Respond quickly to brand inquiries</li>
-                      <li>• Share your rate card and media kit</li>
-                      <li>• Ask clarifying questions about campaigns</li>
-                      <li>• Propose creative collaboration ideas</li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold mb-2">Professional Communication</h4>
-                    <ul className="space-y-1 text-muted-foreground">
-                      <li>• Maintain professional tone</li>
-                      <li>• Share portfolio examples</li>
-                      <li>• Discuss content rights and usage</li>
-                      <li>• Confirm deliverables and timelines</li>
-                    </ul>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </main>

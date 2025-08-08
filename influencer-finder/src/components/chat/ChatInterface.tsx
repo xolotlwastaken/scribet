@@ -11,15 +11,18 @@ import type { ConversationWithDetails } from '@/lib/chat-queries'
 interface ChatInterfaceProps {
   className?: string
   initialConversationId?: string
-  brandProfileId?: string
+  productProfileId?: string
   influencerProfileId?: string
 }
 
-export function ChatInterface({ className, initialConversationId, brandProfileId, influencerProfileId }: ChatInterfaceProps) {
+export function ChatInterface({ className, initialConversationId, productProfileId, influencerProfileId }: ChatInterfaceProps) {
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(
     initialConversationId || null
   )
   const [selectedConversation, setSelectedConversation] = useState<ConversationWithDetails | null>(null)
+
+  // Determine user type based on which ID is provided
+  const userType: 'brand' | 'influencer' = influencerProfileId ? 'influencer' : 'brand'
 
   const { 
     conversations, 
@@ -27,7 +30,7 @@ export function ChatInterface({ className, initialConversationId, brandProfileId
     error: conversationsError,
     createConversation,
     markAsRead
-  } = useChatConversations(undefined, brandProfileId)
+  } = useChatConversations(undefined, productProfileId)
 
   const {
     messages,
@@ -54,9 +57,9 @@ export function ChatInterface({ className, initialConversationId, brandProfileId
     }
   }
 
-  const handleCreateConversation = async (outreachId: string) => {
+  const handleCreateConversation = async (productProfileId: string, influencerId: string) => {
     try {
-      const conversation = await createConversation(outreachId)
+      const conversation = await createConversation(productProfileId, influencerId)
       setSelectedConversationId(conversation.id)
       // The conversation will appear in the list via real-time subscription
     } catch (error) {
@@ -75,6 +78,7 @@ export function ChatInterface({ className, initialConversationId, brandProfileId
           error={conversationsError}
           onSelectConversation={handleSelectConversation}
           onCreateConversation={handleCreateConversation}
+          userType={userType}
         />
       </div>
 

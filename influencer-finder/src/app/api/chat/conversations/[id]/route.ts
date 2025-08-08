@@ -21,17 +21,13 @@ export async function GET(
       .from('chat_conversations')
       .select(`
         *,
-        outreach:user_outreach!inner(
-          message_content,
-          business_profile:business_profiles(
-            company_name,
-            logo_url
-          ),
-          influencer:influencers!inner(
-            display_name,
-            avatar_url,
-            platform_data
-          )
+        business_profiles!product_profile_id(
+          company_name,
+          user_id
+        ),
+        influencers!influencer_id(
+          display_name,
+          profile_image_url
         )
       `)
       .eq('id', conversationId)

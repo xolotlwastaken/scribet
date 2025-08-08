@@ -33,24 +33,20 @@ export function MessageArea({
   const [isLoadingMore, setIsLoadingMore] = useState(false)
 
   const getConversationTitle = () => {
-    return conversation.outreach.business_profile?.company_name || 
-           conversation.outreach.influencer?.display_name || 
+    return conversation.product_profile?.company_name || 
+           conversation.influencer?.display_name || 
            'Unknown Conversation'
   }
 
   const getConversationAvatar = () => {
-    return conversation.outreach.business_profile?.logo_url || 
-           conversation.outreach.influencer?.avatar_url || 
-           null
+    return conversation.influencer?.avatar_url || null // avatar_url is mapped from profile_image_url
   }
 
   const getConversationSubtitle = () => {
-    if (conversation.outreach.business_profile) {
-      return `Brand: ${conversation.outreach.business_profile.company_name}`
-    } else if (conversation.outreach.influencer) {
-      const platformData = conversation.outreach.influencer.platform_data
-      const platform = platformData?.platform || 'Unknown Platform'
-      return `Influencer: ${platform}`
+    if (conversation.product_profile) {
+      return `Product: ${conversation.product_profile.company_name}`
+    } else if (conversation.influencer) {
+      return `Influencer: ${conversation.influencer.display_name}`
     }
     return 'Direct Message'
   }
@@ -98,7 +94,7 @@ export function MessageArea({
 
             <div className="flex items-center space-x-2">
               <Badge variant="outline" className="text-xs">
-                {conversation.outreach.influencer ? 'Brand Chat' : 'Influencer Chat'}
+                {conversation.influencer ? 'Product Chat' : 'Brand Chat'}
               </Badge>
               <Button variant="ghost" size="sm">
                 <MoreVertical className="w-4 h-4" />

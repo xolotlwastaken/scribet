@@ -141,63 +141,13 @@ function BrandChatPageContent() {
           </div>
         </div>
       </div>
-
-      {/* Features Banner */}
-      <Card className="bg-gradient-to-r from-primary/10 to-blue-600/10 border-primary/20">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-semibold text-lg mb-2">Real-time Messaging</h3>
-              <p className="text-muted-foreground">
-                Connect instantly with influencers, negotiate rates, and manage collaborations for this brand.
-              </p>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Badge variant="default" className="bg-green-500">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                Live
-              </Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Chat Interface */}
       <Card className="min-h-[600px]">
         <ChatInterface 
           className="h-[600px]" 
           initialConversationId={conversationId || undefined}
-          brandProfileId={brandId}
+          productProfileId={brandId}
         />
-      </Card>
-
-      {/* Tips */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">💡 Brand Messaging Tips</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 gap-4 text-sm">
-            <div>
-              <h4 className="font-semibold mb-2">Best Practices</h4>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Be clear about brand guidelines and expectations</li>
-                <li>• Share relevant brand assets and style guides</li>
-                <li>• Discuss content approval processes upfront</li>
-                <li>• Provide clear timelines and deliverables</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-2">Collaboration Features</h4>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Real-time messaging and notifications</li>
-                <li>• File sharing for briefs and brand assets</li>
-                <li>• Message history for all brand conversations</li>
-                <li>• Integration with your CRM and outreach data</li>
-              </ul>
-            </div>
-          </div>
-        </CardContent>
       </Card>
           </div>
         </div>

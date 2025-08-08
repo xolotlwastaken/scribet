@@ -3,7 +3,7 @@ import { chatQueries, type ConversationWithDetails } from '@/lib/chat-queries'
 import { useAuth } from './useAuth'
 import type { UserProfile } from '@/types/user'
 
-export function useChatConversations(influencer?: UserProfile | null, brandProfileId?: string) {
+export function useChatConversations(influencer?: UserProfile | null, productProfileId?: string) {
   const [conversations, setConversations] = useState<ConversationWithDetails[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +23,7 @@ export function useChatConversations(influencer?: UserProfile | null, brandProfi
       try {
         setLoading(true)
         setError(null)
-        const data = await chatQueries.getConversations(brandProfileId)
+        const data = await chatQueries.getConversations(productProfileId)
         if (isMounted) {
           setConversations(data)
         }
@@ -77,7 +77,8 @@ export function useChatConversations(influencer?: UserProfile | null, brandProfi
             if (isMounted) {
               setConversations(updatedConversations)
             }
-          }
+          },
+          productProfileId
         )
       } catch (err) {
         console.error('Error setting up conversation subscription:', err)
@@ -93,12 +94,12 @@ export function useChatConversations(influencer?: UserProfile | null, brandProfi
         channelRef.current = null
       }
     }
-  }, [user])
+  }, [user, productProfileId])
 
-  const createConversation = async (outreachId: string) => {
+  const createConversation = async (productProfileId: string, influencerId: string) => {
     try {
       setError(null)
-      const conversation = await chatQueries.createConversation(outreachId)
+      const conversation = await chatQueries.createConversation(productProfileId, influencerId)
       // The real-time subscription will update the list automatically
       return conversation
     } catch (err) {
@@ -134,7 +135,7 @@ export function useChatConversations(influencer?: UserProfile | null, brandProfi
     refetch: () => {
       if (user) {
         setLoading(true)
-        chatQueries.getConversations(brandProfileId)
+        chatQueries.getConversations(productProfileId)
           .then(setConversations)
           .catch(err => setError(err instanceof Error ? err.message : 'Failed to refetch'))
           .finally(() => setLoading(false))

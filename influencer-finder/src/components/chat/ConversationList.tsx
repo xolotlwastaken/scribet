@@ -15,7 +15,8 @@ interface ConversationListProps {
   loading: boolean
   error: string | null
   onSelectConversation: (conversation: ConversationWithDetails) => void
-  onCreateConversation: (outreachId: string) => void
+  onCreateConversation: (productProfileId: string, influencerId: string) => void
+  userType?: 'brand' | 'influencer' // Add user type to determine display logic
 }
 
 export function ConversationList({
@@ -24,7 +25,8 @@ export function ConversationList({
   loading,
   error,
   onSelectConversation,
-  onCreateConversation
+  onCreateConversation,
+  userType = 'brand'
 }: ConversationListProps) {
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -33,8 +35,8 @@ export function ConversationList({
     
     // Search by company name or influencer name
     const searchTerm = searchQuery.toLowerCase()
-    const companyName = conversation.outreach.business_profile?.company_name?.toLowerCase() || ''
-    const influencerName = conversation.outreach.influencer?.display_name?.toLowerCase() || ''
+    const companyName = conversation.product_profile?.company_name?.toLowerCase() || ''
+    const influencerName = conversation.influencer?.display_name?.toLowerCase() || ''
     
     return companyName.includes(searchTerm) || influencerName.includes(searchTerm)
   })
@@ -56,15 +58,23 @@ export function ConversationList({
   }
 
   const getConversationName = (conversation: ConversationWithDetails) => {
-    return conversation.outreach.business_profile?.company_name || 
-           conversation.outreach.influencer?.display_name || 
-           'Unknown'
+    if (userType === 'influencer') {
+      // For influencers, show product/company name
+      return conversation.product_profile?.company_name || 'Unknown Company'
+    } else {
+      // For brand users, show influencer name
+      return conversation.influencer?.display_name || 'Unknown Influencer'
+    }
   }
 
   const getConversationAvatar = (conversation: ConversationWithDetails) => {
-    return conversation.outreach.business_profile?.logo_url || 
-           conversation.outreach.influencer?.avatar_url || 
-           null
+    if (userType === 'influencer') {
+      // For influencers, we could show company logo, but since we don't have it, return null
+      return null
+    } else {
+      // For brand users, show influencer avatar
+      return conversation.influencer?.avatar_url || null
+    }
   }
 
   if (loading) {
@@ -145,7 +155,10 @@ export function ConversationList({
             <MessageCircle className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
             <h3 className="font-semibold mb-2">No conversations yet</h3>
             <p className="text-sm text-muted-foreground">
-              Start reaching out to influencers to begin conversations
+              {userType === 'influencer' 
+                ? 'Wait for brands to reach out or start conversations'
+                : 'Start reaching out to influencers to begin conversations'
+              }
             </p>
           </div>
         ) : (
@@ -180,12 +193,15 @@ export function ConversationList({
                     </div>
                     
                     <p className="text-sm text-muted-foreground truncate mb-2">
-                      {conversation.outreach.message_content || 'No message preview'}
+                      {'Click to start conversation'}
                     </p>
                     
                     <div className="flex items-center justify-between">
                       <Badge variant="secondary" className="text-xs">
-                        {conversation.outreach.influencer ? 'Brand View' : 'Influencer View'}
+                        {userType === 'influencer' 
+                          ? (conversation.influencer?.display_name || 'Influencer Chat')
+                          : (conversation.product_profile?.company_name || 'Product Chat')
+                        }
                       </Badge>
                       
                       {conversation.unread_count && conversation.unread_count > 0 && (

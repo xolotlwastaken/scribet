@@ -65,7 +65,7 @@ export interface Database {
       chat_conversations: {
         Row: {
           id: string
-          outreach_id: string
+          product_profile_id: string
           brand_user_id: string
           influencer_id: string
           last_message_id: string | null
@@ -77,7 +77,7 @@ export interface Database {
         }
         Insert: {
           id?: string
-          outreach_id: string
+          product_profile_id: string
           brand_user_id: string
           influencer_id: string
           last_message_id?: string | null

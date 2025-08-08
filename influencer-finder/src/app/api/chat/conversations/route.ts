@@ -11,6 +11,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Get product_profile_id from query params for filtering
+    const { searchParams } = new URL(request.url)
+    const productProfileId = searchParams.get('product_profile_id')
+
     // Check if user is an influencer
     const userType = user.user_metadata?.user_type as 'brand' | 'influencer' | undefined
     const isInfluencer = userType === 'influencer'
@@ -34,23 +38,27 @@ export async function GET(request: NextRequest) {
 
     if (isInfluencer) {
       // Influencer - get conversations where they are the influencer
-      const { data, error } = await supabase
+      let query = supabase
         .from('chat_conversations')
         .select(`
           *,
-          outreach:user_outreach!inner(
-            message_content,
-            business_profile:business_profiles!inner(
-              company_name,
-              logo_url,
-              brand_user:profiles!inner(
-                name,
-                avatar_url
-              )
-            )
+          business_profiles!product_profile_id(
+            company_name,
+            user_id
+          ),
+          influencers!influencer_id(
+            display_name,
+            profile_image_url
           )
         `)
         .eq('influencer_id', influencerId)
+
+      // Filter by product profile if specified
+      if (productProfileId) {
+        query = query.eq('product_profile_id', productProfileId)
+      }
+
+      const { data, error } = await query
         .order('last_message_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
 
@@ -58,20 +66,26 @@ export async function GET(request: NextRequest) {
       conversations = data
     } else {
       // Brand user - get conversations where they are the brand
-      const { data, error } = await supabase
+      let query = supabase
         .from('chat_conversations')
         .select(`
           *,
-          outreach:user_outreach!inner(
-            message_content,
-            influencer:influencers!inner(
-              display_name,
-              avatar_url,
-              platform_data
-            )
+          influencers!influencer_id(
+            display_name,
+            profile_image_url
+          ),
+          business_profiles!product_profile_id(
+            company_name
           )
         `)
         .eq('brand_user_id', user.id)
+
+      // Filter by product profile if specified
+      if (productProfileId) {
+        query = query.eq('product_profile_id', productProfileId)
+      }
+
+      const { data, error } = await query
         .order('last_message_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
 
@@ -99,34 +113,48 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { outreach_id } = await request.json()
+    const { product_profile_id, influencer_id } = await request.json()
 
-    if (!outreach_id) {
+    if (!product_profile_id || !influencer_id) {
       return NextResponse.json(
-        { error: 'Outreach ID is required' },
+        { error: 'Product profile ID and influencer ID are required' },
         { status: 400 }
       )
     }
 
-    // Verify the outreach exists and get details
-    const { data: outreach, error: outreachError } = await supabase
-      .from('user_outreach')
-      .select('id, user_id, influencer_id')
-      .eq('id', outreach_id)
+    // Verify the product profile exists and user owns it
+    const { data: productProfile, error: profileError } = await supabase
+      .from('business_profiles')
+      .select('id, user_id')
+      .eq('id', product_profile_id)
       .single()
 
-    if (outreachError || !outreach) {
+    if (profileError || !productProfile) {
       return NextResponse.json(
-        { error: 'Outreach not found' },
+        { error: 'Product profile not found' },
         { status: 404 }
       )
     }
 
-    // Check if user has permission to create this conversation
+    // Verify the influencer exists
+    const { data: influencer, error: influencerError } = await supabase
+      .from('influencers')
+      .select('id')
+      .eq('id', influencer_id)
+      .single()
+
+    if (influencerError || !influencer) {
+      return NextResponse.json(
+        { error: 'Influencer not found' },
+        { status: 404 }
+      )
+    }
+
+    // Check authorization
     const userType = user.user_metadata?.user_type as 'brand' | 'influencer' | undefined
     const isInfluencer = userType === 'influencer'
     
-    let influencerId = null
+    let userInfluencerId = null
     if (isInfluencer) {
       const { data: influencerProfile } = await supabase
         .from('influencers')
@@ -135,12 +163,12 @@ export async function POST(request: NextRequest) {
         .maybeSingle()
 
       if (influencerProfile) {
-        influencerId = influencerProfile.id
+        userInfluencerId = influencerProfile.id
       }
     }
 
-    const isAuthorized = user.id === outreach.user_id || 
-                        (isInfluencer && influencerId === outreach.influencer_id)
+    const isAuthorized = user.id === productProfile.user_id || 
+                        (isInfluencer && userInfluencerId === influencer_id)
 
     if (!isAuthorized) {
       return NextResponse.json(
@@ -153,7 +181,8 @@ export async function POST(request: NextRequest) {
     const { data: existingConversation } = await supabase
       .from('chat_conversations')
       .select('id')
-      .eq('outreach_id', outreach_id)
+      .eq('product_profile_id', product_profile_id)
+      .eq('influencer_id', influencer_id)
       .single()
 
     if (existingConversation) {
@@ -164,9 +193,9 @@ export async function POST(request: NextRequest) {
     const { data: conversation, error: createError } = await supabase
       .from('chat_conversations')
       .insert({
-        outreach_id,
-        brand_user_id: outreach.user_id,
-        influencer_id: outreach.influencer_id
+        product_profile_id,
+        brand_user_id: productProfile.user_id,
+        influencer_id
       })
       .select()
       .single()

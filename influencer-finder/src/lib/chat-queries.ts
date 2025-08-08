@@ -5,21 +5,18 @@ type ChatConversation = Database['public']['Tables']['chat_conversations']['Row'
 type ChatMessage = Database['public']['Tables']['chat_messages']['Row']
 
 export interface ConversationWithDetails extends ChatConversation {
-  outreach: {
-    message_content: string | null
-    business_profile?: {
-      company_name: string
-      logo_url: string | null
-      brand_user: {
-        name: string | null
-        avatar_url: string | null
-      }
-    }
-    influencer?: {
-      display_name: string
+  product_profile: {
+    company_name: string
+    logo_url: string | null
+    brand_user: {
+      name: string | null
       avatar_url: string | null
-      platform_data: any
     }
+  }
+  influencer: {
+    display_name: string
+    avatar_url: string | null
+    platform_data: any
   }
   unread_count?: number
 }
@@ -32,143 +29,59 @@ export interface MessageWithDetails extends ChatMessage {
 export class ChatQueries {
   private supabase = createClient()
 
-  async getConversations(brandProfileId?: string): Promise<ConversationWithDetails[]> {
+  async getConversations(productProfileId?: string): Promise<ConversationWithDetails[]> {
     try {
-      console.log('Getting conversations...')
-      const { data: { user } } = await this.supabase.auth.getUser()
-      if (!user) {
-        console.log('No user found')
-        throw new Error('Not authenticated')
-      }
-      console.log('User found:', user.id)
-
-      // Check user type from metadata instead of querying influencers table
-      const userType = user.user_metadata?.user_type as 'brand' | 'influencer' | undefined
-      const isInfluencer = userType === 'influencer'
+      console.log('Getting conversations for product profile:', productProfileId)
       
-      console.log('User type:', userType, 'Is influencer:', isInfluencer)
-
-      // For influencers, we need to find their influencer profile
-      let influencerId = null
-      if (isInfluencer) {
-        const { data: influencerProfile, error: influencerError } = await this.supabase
-          .from('influencers')
-          .select('id')
-          .eq('id', user.id)
-          .maybeSingle()
-
-        if (influencerError) {
-          console.error('Error finding influencer profile:', influencerError)
-        }
-        
-        if (influencerProfile) {
-          influencerId = influencerProfile.id
-          console.log('Found influencer profile:', influencerId)
-        } else {
-          console.log('No influencer profile found for user')
-          return [] // No conversations if no influencer profile exists
-        }
+      // Build URL with query parameters
+      const url = new URL('/api/chat/conversations', window.location.origin)
+      if (productProfileId) {
+        url.searchParams.set('product_profile_id', productProfileId)
       }
 
-      // Start with a simple query first
-      let conversationsQuery = this.supabase
-        .from('chat_conversations')
-        .select('*')
-        .eq(isInfluencer ? 'influencer_id' : 'brand_user_id', isInfluencer ? influencerId : user.id)
-
-      // If brandProfileId is provided, filter by business_profile_id in the outreach
-      if (brandProfileId && !isInfluencer) {
-        // For brands, we need to filter by business_profile_id through the outreach relationship
-        const { data: outreachIds, error: outreachError } = await this.supabase
-          .from('user_outreach')
-          .select('id')
-          .eq('business_profile_id', brandProfileId)
-
-        if (outreachError) {
-          console.error('Error fetching outreach for brand profile:', outreachError)
-          throw outreachError
-        }
-
-        if (outreachIds && outreachIds.length > 0) {
-          conversationsQuery = conversationsQuery.in('outreach_id', outreachIds.map(o => o.id))
-        } else {
-          // No outreach for this brand profile, return empty
-          return []
-        }
+      const response = await fetch(url.toString())
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to fetch conversations')
       }
 
-      const { data: conversations, error: conversationsError } = await conversationsQuery
-
-      if (conversationsError) {
-        console.error('Error fetching conversations:', conversationsError)
-        throw conversationsError
-      }
-
-      console.log('Basic conversations found:', conversations?.length || 0)
+      const { conversations } = await response.json()
+      console.log('Conversations found:', conversations?.length || 0)
 
       if (!conversations || conversations.length === 0) {
         return []
       }
 
-      // Now get the outreach details separately
-      const conversationIds = conversations.map(c => c.outreach_id)
-      const { data: outreachData, error: outreachError } = await this.supabase
-        .from('user_outreach')
-        .select(`
-          id,
-          message_content,
-          business_profiles(
-            company_name,
-            logo_url
-          ),
-          influencers(
-            display_name,
-            avatar_url,
-            platform_data
-          )
-        `)
-        .in('id', conversationIds)
-
-      if (outreachError) {
-        console.error('Error fetching outreach data:', outreachError)
-        // Return conversations without detailed outreach data
-        return conversations.map(conv => ({
-          ...conv,
-          outreach: {
-            message_content: null
-          }
-        })) as ConversationWithDetails[]
-      }
-
-      console.log('Outreach data found:', outreachData?.length || 0)
-
-      // Combine the data
-      const result = conversations.map(conv => {
-        const outreach = outreachData?.find(o => o.id === conv.outreach_id)
-        const businessProfile = Array.isArray(outreach?.business_profiles) 
-          ? outreach.business_profiles[0] 
-          : outreach?.business_profiles
-        const influencer = Array.isArray(outreach?.influencers) 
-          ? outreach.influencers[0] 
-          : outreach?.influencers
+      // Transform the data to match our interface
+      const result = conversations.map((conv: any) => {
+        const productProfile = Array.isArray(conv.business_profiles) 
+          ? conv.business_profiles[0] 
+          : conv.business_profiles
+        
+        const influencer = Array.isArray(conv.influencers) 
+          ? conv.influencers[0] 
+          : conv.influencers
+        
+        // Debug log to see what we're getting
+        if (!productProfile?.company_name) {
+          console.log('Missing company name for conversation:', conv.id, 'productProfile:', productProfile)
+        }
           
         return {
           ...conv,
-          outreach: {
-            message_content: outreach?.message_content || null,
-            business_profile: businessProfile ? {
-              company_name: businessProfile.company_name,
-              logo_url: businessProfile.logo_url,
-              brand_user: {
-                name: 'Brand User',
-                avatar_url: null
-              }
-            } : undefined,
-            influencer: influencer ? {
-              display_name: influencer.display_name,
-              avatar_url: influencer.avatar_url,
-              platform_data: influencer.platform_data
-            } : undefined
+          product_profile: {
+            company_name: productProfile?.company_name || 'Unknown Company',
+            logo_url: null, // No logo_url column in business_profiles
+            brand_user: {
+              name: 'Brand User', // We'll need to fetch this separately if needed
+              avatar_url: null    // We'll need to fetch this separately if needed
+            }
+          },
+          influencer: {
+            display_name: influencer?.display_name || 'Unknown Influencer',
+            avatar_url: influencer?.profile_image_url || null,
+            platform_data: null // No platform_data column in influencers table
           }
         }
       })
@@ -211,17 +124,13 @@ export class ChatQueries {
         .from('chat_conversations')
         .select(`
           *,
-          user_outreach!inner(
-            message_content,
-            business_profiles(
-              company_name,
-              logo_url
-            ),
-            influencers(
-              display_name,
-              avatar_url,
-              platform_data
-            )
+          business_profiles!product_profile_id(
+            company_name,
+            user_id
+          ),
+          influencers!influencer_id(
+            display_name,
+            profile_image_url
           )
         `)
         .eq('id', conversationId)
@@ -243,27 +152,32 @@ export class ChatQueries {
       if (!data) return null
 
       // Transform the data to match our interface
+      const productProfile = Array.isArray(data.business_profiles) 
+        ? data.business_profiles[0] 
+        : data.business_profiles
+      
+      const influencer = Array.isArray(data.influencers) 
+        ? data.influencers[0] 
+        : data.influencers
+
       const transformedData = {
         ...data,
-        outreach: {
-          message_content: data.user_outreach?.message_content || null,
-          business_profile: data.user_outreach?.business_profiles ? {
-            company_name: data.user_outreach.business_profiles.company_name,
-            logo_url: data.user_outreach.business_profiles.logo_url,
-            brand_user: {
-              name: 'Brand User',
-              avatar_url: null
-            }
-          } : undefined,
-          influencer: data.user_outreach?.influencers ? {
-            display_name: data.user_outreach.influencers.display_name,
-            avatar_url: data.user_outreach.influencers.avatar_url,
-            platform_data: data.user_outreach.influencers.platform_data
-          } : undefined
+        product_profile: {
+          company_name: productProfile?.company_name || 'Unknown Company',
+          logo_url: null, // No logo_url column in business_profiles
+          brand_user: {
+            name: 'Brand User', // We'll need to fetch this separately if needed
+            avatar_url: null    // We'll need to fetch this separately if needed
+          }
+        },
+        influencer: {
+          display_name: influencer?.display_name || 'Unknown Influencer',
+          avatar_url: influencer?.profile_image_url || null,
+          platform_data: null // No platform_data column in influencers table
         }
       }
 
-      return transformedData as unknown as ConversationWithDetails
+      return transformedData as ConversationWithDetails
     } catch (error) {
       console.error('Error fetching conversation:', error)
       throw error
@@ -288,27 +202,20 @@ export class ChatQueries {
           let senderAvatar = null
 
           if (message.sender_type === 'brand') {
-            const { data: profile } = await this.supabase
-              .from('profiles')
-              .select('name, avatar_url')
-              .eq('id', message.sender_id)
-              .single()
-
-            if (profile) {
-              senderName = profile.name || 'Brand User'
-              senderAvatar = profile.avatar_url
-            }
+            // For brand users, we don't have a profiles table, so use default values
+            senderName = 'Brand User'
+            senderAvatar = null
           } else {
             // For influencer messages, get from influencers table
             const { data: influencer } = await this.supabase
               .from('influencers')
-              .select('display_name, avatar_url')
+              .select('display_name, profile_image_url')
               .eq('id', message.sender_id)
               .single()
 
             if (influencer) {
               senderName = influencer.display_name || 'Influencer'
-              senderAvatar = influencer.avatar_url
+              senderAvatar = influencer.profile_image_url
             }
           }
 
@@ -358,14 +265,17 @@ export class ChatQueries {
     }
   }
 
-  async createConversation(outreachId: string): Promise<ChatConversation> {
+  async createConversation(productProfileId: string, influencerId: string): Promise<ChatConversation> {
     try {
       const response = await fetch('/api/chat/conversations', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ outreach_id: outreachId }),
+        body: JSON.stringify({ 
+          product_profile_id: productProfileId,
+          influencer_id: influencerId 
+        }),
       })
 
       if (!response.ok) {
@@ -463,20 +373,33 @@ export class ChatQueries {
   }
 
   // Real-time subscription helpers
-  subscribeToConversations(userId: string, isInfluencer: boolean, callback: (conversations: ConversationWithDetails[]) => void) {
+  subscribeToConversations(userId: string, isInfluencer: boolean, callback: (conversations: ConversationWithDetails[]) => void, productProfileId?: string) {
+    // Build the filter for the real-time subscription
+    let filter = isInfluencer ? `influencer_id=eq.${userId}` : `brand_user_id=eq.${userId}`
+    
+    // Add product profile filter if specified
+    if (productProfileId) {
+      filter += `,product_profile_id=eq.${productProfileId}`
+    }
+
+    // Create unique channel name based on user and product profile
+    const channelName = productProfileId 
+      ? `conversations-${userId}-${productProfileId}`
+      : `conversations-${userId}`
+
     const channel = this.supabase
-      .channel('conversations')
+      .channel(channelName)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'chat_conversations',
-          filter: isInfluencer ? `influencer_id=eq.${userId}` : `brand_user_id=eq.${userId}`
+          filter: filter
         },
         () => {
-          // Refetch conversations when changes occur
-          this.getConversations().then(callback).catch(console.error)
+          // Refetch conversations when changes occur, maintaining the product profile filter
+          this.getConversations(productProfileId).then(callback).catch(console.error)
         }
       )
       .subscribe()
