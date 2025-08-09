@@ -93,6 +93,7 @@ export function ChatInterface({ className, initialConversationId, productProfile
             hasMore={hasMore}
             onSendMessage={handleSendMessage}
             onLoadMore={loadMoreMessages}
+            userType={userType}
           />
         ) : (
           <div className="flex items-center justify-center h-full bg-muted/10">

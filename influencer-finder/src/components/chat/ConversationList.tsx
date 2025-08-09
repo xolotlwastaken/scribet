@@ -203,12 +203,6 @@ export function ConversationList({
                           : (conversation.product_profile?.company_name || 'Product Chat')
                         }
                       </Badge>
-                      
-                      {conversation.unread_count && conversation.unread_count > 0 && (
-                        <Badge variant="destructive" className="text-xs">
-                          {conversation.unread_count}
-                        </Badge>
-                      )}
                     </div>
                   </div>
                 </div>

@@ -19,6 +19,7 @@ interface MessageAreaProps {
   hasMore: boolean
   onSendMessage: (content: string) => Promise<void>
   onLoadMore: () => Promise<void>
+  userType?: 'brand' | 'influencer' // Add user type to determine display context
 }
 
 export function MessageArea({
@@ -28,27 +29,39 @@ export function MessageArea({
   error,
   hasMore,
   onSendMessage,
-  onLoadMore
+  onLoadMore,
+  userType = 'brand'
 }: MessageAreaProps) {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
 
   const getConversationTitle = () => {
-    return conversation.product_profile?.company_name || 
-           conversation.influencer?.display_name || 
-           'Unknown Conversation'
+    if (userType === 'influencer') {
+      // For influencers, show product/company name
+      return conversation.product_profile?.company_name || 'Unknown Company'
+    } else {
+      // For brand users, show influencer name
+      return conversation.influencer?.display_name || 'Unknown Influencer'
+    }
   }
 
   const getConversationAvatar = () => {
-    return conversation.influencer?.avatar_url || null // avatar_url is mapped from profile_image_url
+    if (userType === 'influencer') {
+      // For influencers, could show company logo, but we don't have it, return null
+      return null
+    } else {
+      // For brand users, show influencer avatar
+      return conversation.influencer?.avatar_url || null
+    }
   }
 
   const getConversationSubtitle = () => {
-    if (conversation.product_profile) {
-      return `Product: ${conversation.product_profile.company_name}`
-    } else if (conversation.influencer) {
-      return `Influencer: ${conversation.influencer.display_name}`
+    if (userType === 'influencer') {
+      // For influencers, show influencer context
+      return `Influencer: ${conversation.influencer?.display_name || 'Unknown'}`
+    } else {
+      // For brand users, show product context
+      return `Product: ${conversation.product_profile?.company_name || 'Unknown'}`
     }
-    return 'Direct Message'
   }
 
   const handleLoadMore = async () => {
@@ -94,7 +107,7 @@ export function MessageArea({
 
             <div className="flex items-center space-x-2">
               <Badge variant="outline" className="text-xs">
-                {conversation.influencer ? 'Product Chat' : 'Brand Chat'}
+                {userType === 'influencer' ? 'Brand Partnership' : 'Influencer Chat'}
               </Badge>
               <Button variant="ghost" size="sm">
                 <MoreVertical className="w-4 h-4" />
