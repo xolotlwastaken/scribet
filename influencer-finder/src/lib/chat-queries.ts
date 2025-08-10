@@ -242,19 +242,29 @@ export class ChatQueries {
   async sendMessage(
     conversationId: string, 
     content: string, 
-    messageType: 'text' | 'file' | 'system' = 'text'
+    messageType: 'text' | 'file' | 'system' = 'text',
+    fileData?: { url: string; fileName: string; fileSize: number }
   ): Promise<ChatMessage> {
     try {
+      const requestBody: any = {
+        conversation_id: conversationId,
+        content,
+        message_type: messageType
+      }
+
+      // Add file data if it's a file message
+      if (messageType === 'file' && fileData) {
+        requestBody.file_url = fileData.url
+        requestBody.file_name = fileData.fileName
+        requestBody.file_size = fileData.fileSize
+      }
+
       const response = await fetch('/api/chat/messages', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          conversation_id: conversationId,
-          content,
-          message_type: messageType
-        }),
+        body: JSON.stringify(requestBody),
       })
 
       if (!response.ok) {

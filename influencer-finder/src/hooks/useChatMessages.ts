@@ -4,6 +4,7 @@ import { chatQueries, type MessageWithDetails } from '@/lib/chat-queries'
 export function useChatMessages(conversationId: string | null) {
   const [messages, setMessages] = useState<MessageWithDetails[]>([])
   const [loading, setLoading] = useState(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(true)
   const channelRef = useRef<any>(null)
@@ -25,6 +26,8 @@ export function useChatMessages(conversationId: string | null) {
         if (!append) {
           setLoading(true)
           setError(null)
+        } else {
+          setIsLoadingMore(true)
         }
         
         const data = await chatQueries.getMessages(conversationId, 50, offset)
@@ -45,8 +48,12 @@ export function useChatMessages(conversationId: string | null) {
           setError(err instanceof Error ? err.message : 'Failed to load messages')
         }
       } finally {
-        if (isMounted && !append) {
-          setLoading(false)
+        if (isMounted) {
+          if (!append) {
+            setLoading(false)
+          } else {
+            setIsLoadingMore(false)
+          }
         }
       }
     }
@@ -78,14 +85,14 @@ export function useChatMessages(conversationId: string | null) {
     }
   }, [conversationId])
 
-  const sendMessage = async (content: string, messageType: 'text' | 'file' | 'system' = 'text') => {
+  const sendMessage = async (content: string, messageType: 'text' | 'file' | 'system' = 'text', fileData?: { url: string; fileName: string; fileSize: number }) => {
     if (!conversationId) {
       throw new Error('No conversation selected')
     }
 
     try {
       setError(null)
-      const message = await chatQueries.sendMessage(conversationId, content, messageType)
+      const message = await chatQueries.sendMessage(conversationId, content, messageType, fileData)
       // The real-time subscription will update the list automatically
       return message
     } catch (err) {
@@ -96,8 +103,9 @@ export function useChatMessages(conversationId: string | null) {
   }
 
   const loadMoreMessages = async () => {
-    if (!conversationId || !hasMore || loading) return
+    if (!conversationId || !hasMore || loading || isLoadingMore) return
 
+    setIsLoadingMore(true)
     try {
       const data = await chatQueries.getMessages(conversationId, 50, offsetRef.current)
       setMessages(prev => [...data, ...prev])
@@ -106,12 +114,15 @@ export function useChatMessages(conversationId: string | null) {
     } catch (err) {
       console.error('Error loading more messages:', err)
       setError(err instanceof Error ? err.message : 'Failed to load more messages')
+    } finally {
+      setIsLoadingMore(false)
     }
   }
 
   return {
     messages,
     loading,
+    isLoadingMore,
     error,
     hasMore,
     sendMessage,

@@ -35,6 +35,7 @@ export function ChatInterface({ className, initialConversationId, productProfile
   const {
     messages,
     loading: messagesLoading,
+    isLoadingMore,
     error: messagesError,
     hasMore,
     sendMessage,
@@ -47,11 +48,11 @@ export function ChatInterface({ className, initialConversationId, productProfile
     markAsRead(conversation.id)
   }
 
-  const handleSendMessage = async (content: string) => {
+  const handleSendMessage = async (content: string, messageType: 'text' | 'file' = 'text', fileData?: { url: string; fileName: string; fileSize: number }) => {
     if (!selectedConversationId) return
     
     try {
-      await sendMessage(content)
+      await sendMessage(content, messageType, fileData)
     } catch (error) {
       console.error('Failed to send message:', error)
     }
@@ -89,6 +90,7 @@ export function ChatInterface({ className, initialConversationId, productProfile
             conversation={selectedConversation}
             messages={messages}
             loading={messagesLoading}
+            isLoadingMore={isLoadingMore}
             error={messagesError}
             hasMore={hasMore}
             onSendMessage={handleSendMessage}

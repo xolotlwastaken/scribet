@@ -94,11 +94,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { conversation_id, content, message_type = 'text' } = await request.json()
+    const { conversation_id, content, message_type = 'text', file_url, file_name, file_size } = await request.json()
 
     if (!conversation_id || !content) {
       return NextResponse.json(
         { error: 'Conversation ID and content are required' },
+        { status: 400 }
+      )
+    }
+
+    // For file messages, validate file data
+    if (message_type === 'file' && (!file_url || !file_name)) {
+      return NextResponse.json(
+        { error: 'File URL and file name are required for file messages' },
         { status: 400 }
       )
     }
@@ -151,15 +159,24 @@ export async function POST(request: NextRequest) {
     }
 
     // Create message
+    const messageData: any = {
+      conversation_id,
+      sender_id: senderId,
+      sender_type: senderType,
+      content,
+      message_type
+    }
+
+    // Add file data if it's a file message
+    if (message_type === 'file') {
+      messageData.file_url = file_url
+      messageData.file_name = file_name
+      messageData.file_size = file_size
+    }
+
     const { data: message, error: messageError } = await supabase
       .from('chat_messages')
-      .insert({
-        conversation_id,
-        sender_id: senderId,
-        sender_type: senderType,
-        content,
-        message_type
-      })
+      .insert(messageData)
       .select()
       .single()
 

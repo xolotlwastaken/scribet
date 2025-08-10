@@ -17,7 +17,8 @@ interface MessageAreaProps {
   loading: boolean
   error: string | null
   hasMore: boolean
-  onSendMessage: (content: string) => Promise<void>
+  isLoadingMore: boolean
+  onSendMessage: (content: string, messageType?: 'text' | 'file', fileData?: { url: string; fileName: string; fileSize: number }) => Promise<void>
   onLoadMore: () => Promise<void>
   userType?: 'brand' | 'influencer' // Add user type to determine display context
 }
@@ -28,11 +29,11 @@ export function MessageArea({
   loading,
   error,
   hasMore,
+  isLoadingMore,
   onSendMessage,
   onLoadMore,
   userType = 'brand'
 }: MessageAreaProps) {
-  const [isLoadingMore, setIsLoadingMore] = useState(false)
 
   const getConversationTitle = () => {
     if (userType === 'influencer') {
@@ -64,22 +65,13 @@ export function MessageArea({
     }
   }
 
-  const handleLoadMore = async () => {
-    if (isLoadingMore || !hasMore) return
-    
-    setIsLoadingMore(true)
+  const handleSendMessage = async (content: string, messageType: 'text' | 'file' = 'text', fileData?: { url: string; fileName: string; fileSize: number }) => {
     try {
-      await onLoadMore()
-    } catch (error) {
-      console.error('Failed to load more messages:', error)
-    } finally {
-      setIsLoadingMore(false)
-    }
-  }
-
-  const handleSendMessage = async (content: string) => {
-    try {
-      await onSendMessage(content)
+      if (messageType === 'file' && fileData) {
+        await onSendMessage(content, messageType, fileData)
+      } else {
+        await onSendMessage(content)
+      }
     } catch (error) {
       console.error('Failed to send message:', error)
     }
@@ -136,7 +128,7 @@ export function MessageArea({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleLoadMore}
+                  onClick={onLoadMore}
                   disabled={isLoadingMore}
                 >
                   {isLoadingMore ? (
@@ -167,6 +159,7 @@ export function MessageArea({
           onSendMessage={handleSendMessage}
           disabled={loading}
           placeholder={`Message ${getConversationTitle()}...`}
+          conversationId={conversation.id}
         />
       </div>
     </div>

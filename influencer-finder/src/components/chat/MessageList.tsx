@@ -1,16 +1,108 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Clock, Edit3 } from 'lucide-react'
 import type { MessageWithDetails } from '@/lib/chat-queries'
+import { getFileDownloadUrl } from '@/lib/chat-file-upload'
 
 interface MessageListProps {
   messages: MessageWithDetails[]
   loading: boolean
   conversationId: string
+}
+
+function FileAttachment({ fileUrl, fileName, fileSize }: { fileUrl: string, fileName?: string, fileSize?: number }) {
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const generateUrl = async () => {
+      try {
+        console.log('FileAttachment: Generating URL for:', fileUrl) // Debug log
+        setIsLoading(true)
+        setError(null)
+        const url = await getFileDownloadUrl(fileUrl)
+        console.log('FileAttachment: Generated URL successfully') // Debug log
+        setDownloadUrl(url)
+      } catch (err) {
+        console.error('Failed to generate download URL:', err)
+        setError(err instanceof Error ? err.message : 'Failed to load file')
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    generateUrl()
+  }, [fileUrl])
+
+  const getFileIcon = (url: string) => {
+    if (url.match(/\.(jpg|jpeg|png|gif|webp)$/i)) return '🖼️'
+    if (url.includes('.pdf')) return '📄'
+    if (url.match(/\.(doc|docx)$/i)) return '📝'
+    if (url.match(/\.(xls|xlsx)$/i)) return '📊'
+    return '📎'
+  }
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return ''
+    if (bytes > 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    }
+    return `${(bytes / 1024).toFixed(1)} KB`
+  }
+
+  if (isLoading) {
+    return (
+      <div className="bg-background/50 border border-border rounded-lg p-3 max-w-xs">
+        <div className="flex items-center space-x-2">
+          <div className="text-lg">📎</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm text-muted-foreground">Loading file...</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="bg-background/50 border border-border rounded-lg p-3 max-w-xs">
+        <div className="flex items-center space-x-2">
+          <div className="text-lg">❌</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm text-red-500">{error}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-background/50 border border-border rounded-lg p-3 max-w-xs">
+      <div className="flex items-center space-x-2">
+        <div className="text-lg">{getFileIcon(fileUrl)}</div>
+        <div className="flex-1 min-w-0">
+          <a 
+            href={downloadUrl || '#'} 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="text-sm font-medium hover:underline block truncate"
+          >
+            {fileName || 'Download file'}
+          </a>
+          {fileSize && (
+            <p className="text-xs text-muted-foreground">
+              {formatFileSize(fileSize)}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export function MessageList({ messages, loading, conversationId }: MessageListProps) {
@@ -170,22 +262,16 @@ export function MessageList({ messages, loading, conversationId }: MessageListPr
                           {message.content}
                         </p>
                       ) : message.message_type === 'file' ? (
-                        <div>
-                          <p className="text-sm mb-2">{message.content}</p>
+                        <div className="space-y-2">
+                          {message.content && message.content !== `📎 ${message.file_name}` && (
+                            <p className="text-sm">{message.content}</p>
+                          )}
                           {message.file_url && (
-                            <a 
-                              href={message.file_url} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="text-sm underline hover:no-underline"
-                            >
-                              📎 {message.file_name || 'Download file'}
-                              {message.file_size && (
-                                <span className="text-xs ml-1">
-                                  ({(message.file_size / 1024).toFixed(1)} KB)
-                                </span>
-                              )}
-                            </a>
+                            <FileAttachment 
+                              fileUrl={message.file_url}
+                              fileName={message.file_name || undefined}
+                              fileSize={message.file_size || undefined}
+                            />
                           )}
                         </div>
                       ) : (
