@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -36,8 +36,8 @@ export function MessageArea({
 
   const getConversationTitle = () => {
     if (userType === 'influencer') {
-      // For influencers, show product/company name
-      return conversation.product_profile?.company_name || 'Unknown Company'
+      // For influencers, show product name (company_name represents the product/business)
+      return conversation.product_profile?.company_name || 'Unknown Product'
     } else {
       // For brand users, show influencer name
       return conversation.influencer?.display_name || 'Unknown Influencer'
@@ -56,8 +56,8 @@ export function MessageArea({
 
   const getConversationSubtitle = () => {
     if (userType === 'influencer') {
-      // For influencers, show influencer context
-      return `Influencer: ${conversation.influencer?.display_name || 'Unknown'}`
+      // For influencers, show industry
+      return conversation.product_profile?.industry || 'Unknown Industry'
     } else {
       // For brand users, show product context
       return `Product: ${conversation.product_profile?.company_name || 'Unknown'}`

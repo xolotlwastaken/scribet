@@ -7,6 +7,7 @@ type ChatMessage = Database['public']['Tables']['chat_messages']['Row']
 export interface ConversationWithDetails extends ChatConversation {
   product_profile: {
     company_name: string
+    industry: string | null
     logo_url: string | null
     brand_user: {
       name: string | null
@@ -48,6 +49,7 @@ export class ChatQueries {
 
       const { conversations } = await response.json()
       console.log('Conversations found:', conversations?.length || 0)
+      console.log('Raw conversations from API:', JSON.stringify(conversations?.slice(0, 2), null, 2))
 
       if (!conversations || conversations.length === 0) {
         return []
@@ -72,9 +74,10 @@ export class ChatQueries {
           ...conv,
           product_profile: {
             company_name: productProfile?.company_name || 'Unknown Company',
+            industry: productProfile?.industry || null,
             logo_url: null, // No logo_url column in business_profiles
             brand_user: {
-              name: 'Brand User', // We'll need to fetch this separately if needed
+              name: 'Me', // We'll need to fetch this separately if needed
               avatar_url: null    // We'll need to fetch this separately if needed
             }
           },
@@ -126,6 +129,7 @@ export class ChatQueries {
           *,
           business_profiles!product_profile_id(
             company_name,
+            industry,
             user_id
           ),
           influencers!influencer_id(
@@ -164,9 +168,10 @@ export class ChatQueries {
         ...data,
         product_profile: {
           company_name: productProfile?.company_name || 'Unknown Company',
+          industry: productProfile?.industry || null,
           logo_url: null, // No logo_url column in business_profiles
           brand_user: {
-            name: 'Brand User', // We'll need to fetch this separately if needed
+            name: 'Me', // We'll need to fetch this separately if needed
             avatar_url: null    // We'll need to fetch this separately if needed
           }
         },

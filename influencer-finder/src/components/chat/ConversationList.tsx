@@ -59,8 +59,8 @@ export function ConversationList({
 
   const getConversationName = (conversation: ConversationWithDetails) => {
     if (userType === 'influencer') {
-      // For influencers, show product/company name
-      return conversation.product_profile?.company_name || 'Unknown Company'
+      // For influencers, show product name (company_name represents the product/business)
+      return conversation.product_profile?.company_name || 'Unknown Product'
     } else {
       // For brand users, show influencer name
       return conversation.influencer?.display_name || 'Unknown Influencer'
@@ -199,7 +199,7 @@ export function ConversationList({
                     <div className="flex items-center justify-between">
                       <Badge variant="secondary" className="text-xs">
                         {userType === 'influencer' 
-                          ? (conversation.influencer?.display_name || 'Influencer Chat')
+                          ? (conversation.product_profile?.industry || 'Unknown Industry')
                           : (conversation.product_profile?.company_name || 'Product Chat')
                         }
                       </Badge>
