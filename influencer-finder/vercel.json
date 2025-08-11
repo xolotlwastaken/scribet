@@ -1,8 +1,6 @@
 {
-  "buildCommand": "cd influencer-finder && npm run build",
-  "installCommand": "cd influencer-finder && npm install",
   "functions": {
-    "influencer-finder/src/app/api/**/*.ts": {
+    "src/app/api/**/*.ts": {
       "maxDuration": 30
     }
   },
