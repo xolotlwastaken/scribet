@@ -183,7 +183,7 @@ export async function POST(request: Request) {
           console.log('Successfully created initial outreach message')
         }
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Unexpected error creating conversation:', error)
       // Continue with successful outreach response
     }
@@ -193,7 +193,7 @@ export async function POST(request: Request) {
       outreach: outreachRecord
     })
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error in outreach API:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -247,7 +247,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ outreach: data })
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error in outreach API:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -336,7 +336,7 @@ export async function PUT(request: Request) {
       outreach: data
     })
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error in outreach API:', error)
     return NextResponse.json(
       { error: 'Internal server error' },

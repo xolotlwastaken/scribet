@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       profileData.bio,
       profileData.top_subreddits?.join(' '),
       profileData.niche_topics?.join(' '),
-      profileData.top_posts?.map((p: any) => p.title).join(' '),
+      profileData.top_posts?.map((p: { title: string }) => p.title).join(' '),
       stats
     ].filter(Boolean).join(' | ');
     const embedding = await generateEmbedding(embeddingInput);
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       // Remove old posts for this influencer
       await supabase.from('influencer_reddit_posts').delete().eq('influencer_id', user_id);
       // Insert new top posts
-      const postsToInsert = profileData.top_posts.map((p: any) => ({
+      const postsToInsert = profileData.top_posts.map((p: { subreddit: string; title: string; url: string; upvotes: number; comments: number; awards: number }) => ({
         influencer_id: user_id,
         subreddit: p.subreddit,
         title: p.title,
@@ -97,7 +97,8 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Unknown error' }, { status: 500 });
+  } catch (err: unknown) {
+    const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     console.log('API called by user:', user.email)
 
     // First, let's check what influencers match this user
-    const { data: matchingInfluencers, error: influencerError } = await supabase
+    const { data: matchingInfluencers } = await supabase
       .from('influencers')
       .select('*')
       .or(`username.ilike.%${user.email?.split('@')[0]}%,display_name.ilike.%${user.email?.split('@')[0]}%`)
@@ -162,7 +162,7 @@ export async function PUT(request: Request) {
       outreach: data
     })
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error in influencer outreach API:', error)
     return NextResponse.json(
       { error: 'Internal server error' },

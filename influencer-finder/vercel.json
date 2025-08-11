@@ -1,12 +1,10 @@
 {
-  "framework": "nextjs",
-  "buildCommand": "npm run build",
-  "installCommand": "npm install",
+  "buildCommand": "cd influencer-finder && npm run build",
+  "installCommand": "cd influencer-finder && npm install",
   "functions": {
-    "src/app/api/**/*.ts": {
+    "influencer-finder/src/app/api/**/*.ts": {
       "maxDuration": 30
     }
   },
-  "regions": ["iad1"],
-  "crons": []
+  "regions": ["iad1"]
 }

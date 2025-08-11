@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateEmbedding, generateMatchReason } from '@/lib/gemini/client'
 import { z } from 'zod'
+import { Influencer } from '@/types/influencer'
 
 
 const searchSchema = z.object({
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
     // Generate match reasons for top results
     const matchReasonInput = query ?? '[Business Profile Based Search]';
     const resultsWithReasons = await Promise.all(
-      (matches || []).map(async (influencer: any) => {
+      (matches || []).map(async (influencer: Influencer) => {
         try {
           const matchReason = await generateMatchReason(
             matchReasonInput,
