@@ -110,28 +110,35 @@ export class TranscriptionClient {
     transcriptId: string,
     config: TranscriptionConfig
   ): Promise<string> {
-    console.log('Calling Supabase Edge Function for transcription...');
+    console.log('Calling secure backend API for transcription...');
 
-    // Call the Supabase Edge Function
-    const { data, error } = await this.supabase.functions.invoke('transcribe-audio', {
-      body: {
+    // Call our secure Next.js API route
+    const response = await fetch('/api/transcribe', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
         audioBlob: base64Audio,
         transcriptId,
         language: config.language || 'en-US',
-      },
+      }),
     });
 
-    if (error) {
-      console.error('Edge function error:', error);
-      throw new Error(`Transcription service error: ${error.message}`);
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Transcription API error:', errorData);
+      throw new Error(`Transcription service error: ${errorData.error || 'Unknown error'}`);
     }
+
+    const data = await response.json();
 
     if (!data?.success) {
       console.error('Transcription failed:', data);
       throw new Error(data?.error || 'Transcription failed');
     }
 
-    console.log('Transcription completed successfully');
+    console.log('Transcription completed successfully via secure backend');
     return data.transcript;
   }
 
