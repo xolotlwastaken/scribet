@@ -5,7 +5,7 @@ This prompt is designed to be reusable for **any technology stack or domain**, w
 
 ---
 
-## 📂 INPUT: `initial-prompts\vercel-deployment-initial-prompt.md`
+## 📂 INPUT: `initial-prompts\INITIAL.md`
 
 - The INPUT file contains:
   - Detailed **feature description** and scope
@@ -13,7 +13,6 @@ This prompt is designed to be reusable for **any technology stack or domain**, w
   - References to **example projects or codebases**
   - Notes on **special considerations, constraints, or gotchas**
 
-> The AI agent will only receive this PRP and training data relevant to the project; it assumes access to the full codebase and has a knowledge cutoff aligned with the user’s context.
 
 ---
 
