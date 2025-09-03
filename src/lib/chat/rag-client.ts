@@ -207,7 +207,7 @@ export class RagChatClient {
   /**
    * Create a new conversation
    */
-  async createConversation(title: string, folderId?: string): Promise<string> {
+  async createConversation(title: string, folderId: string): Promise<string> {
     // Get current user session
     const {
       data: { session },
@@ -218,12 +218,76 @@ export class RagChatClient {
       throw new Error('Not authenticated');
     }
 
+    if (!folderId) {
+      throw new Error('Folder ID is required for conversations');
+    }
+
     const { data, error } = await this.supabase
       .from('chat_conversations')
       .insert({
         user_id: session.user.id,
         title,
-        folder_id: folderId || null,
+        folder_id: folderId,
+      })
+      .select('id')
+      .single();
+
+    if (error) {
+      throw new Error(`Failed to create conversation: ${error.message}`);
+    }
+
+    return data.id;
+  }
+
+  /**
+   * Get or create a conversation for a folder (ensures only one conversation per folder)
+   */
+  async getOrCreateConversation(title: string, folderId: string, userId?: string): Promise<string> {
+    let currentUserId = userId;
+    
+    // If userId not provided, get from session (for client-side usage)
+    if (!currentUserId) {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await this.supabase.auth.getSession();
+
+      if (sessionError || !session) {
+        throw new Error('Not authenticated');
+      }
+      currentUserId = session.user.id;
+    }
+
+    if (!folderId) {
+      throw new Error('Folder ID is required for conversations');
+    }
+
+    // First, try to find existing conversations for this folder
+    // Get the most recent one if multiple exist
+    const { data: existingConversations, error: findError } = await this.supabase
+      .from('chat_conversations')
+      .select('id')
+      .eq('user_id', currentUserId)
+      .eq('folder_id', folderId)
+      .order('updated_at', { ascending: false })
+      .limit(1);
+
+    if (findError) {
+      throw new Error(`Failed to check for existing conversation: ${findError.message}`);
+    }
+
+    // If conversation exists, return the most recent one
+    if (existingConversations && existingConversations.length > 0) {
+      return existingConversations[0].id;
+    }
+
+    // If no conversation exists, create a new one
+    const { data, error } = await this.supabase
+      .from('chat_conversations')
+      .insert({
+        user_id: currentUserId,
+        title,
+        folder_id: folderId,
       })
       .select('id')
       .single();

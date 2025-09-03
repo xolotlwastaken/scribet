@@ -11,6 +11,7 @@ import { ArrowLeft, MessageCircle, Search, FolderOpen, Plus, FileText } from 'lu
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import type { Database } from '@/types/database';
 import { RagChatClient, type ChatMessage } from '@/lib/chat/rag-client';
+import { ClientRagChatClient } from '@/lib/chat/client-rag-client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils/cn';
@@ -48,7 +49,7 @@ export default function FolderPage({ params }: FolderPageProps) {
   const [error, setError] = useState<string | null>(null);
   
   // Chat state
-  const [ragClient, setRagClient] = useState<RagChatClient | null>(null);
+  const [ragClient, setRagClient] = useState<ClientRagChatClient | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isChatLoading, setIsChatLoading] = useState(false);
@@ -57,11 +58,20 @@ export default function FolderPage({ params }: FolderPageProps) {
   const isRootFolder = params.id === 'root';
 
   useEffect(() => {
+    // Reset chat state when folder changes
+    setConversationId(null);
+    setChatMessages([]);
+    setRagClient(null);
+    
     loadFolderData();
-    if (showChat) {
+  }, [params.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    // Initialize chat only when showChat is true and we don't have a conversation yet
+    if (showChat && !conversationId && folder) {
       initializeChat();
     }
-  }, [params.id, showChat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showChat, folder, conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadFolderData = async () => {
     try {
@@ -108,18 +118,14 @@ export default function FolderPage({ params }: FolderPageProps) {
 
   const initializeChat = async () => {
     try {
-      // Initialize RAG client (in production, get API key from env)
-      const apiKey = process.env.NEXT_PUBLIC_GOOGLE_AI_API_KEY;
-      if (!apiKey) {
-        throw new Error('Google AI API key not configured');
-      }
-
-      const client = new RagChatClient(apiKey);
+      // Initialize client RAG client (no API key needed - uses backend)
+      const client = new ClientRagChatClient();
       setRagClient(client);
 
       // Create or load conversation
       const title = `Chat with ${folder?.name || 'Transcripts'}`;
-      const convId = await client.createConversation(title, folderId || undefined);
+      // Use 'root' for root folder to maintain consistency with vector search
+      const convId = await client.getOrCreateConversation(title, folderId || 'root');
       setConversationId(convId);
 
       // Load existing messages

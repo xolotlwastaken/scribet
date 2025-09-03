@@ -4,11 +4,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import type { Database } from '@/types/database';
+import { EmbeddingGenerator } from '@/lib/transcription/embeddings';
 
 interface TranscriptionRequest {
   audioBlob: string; // Base64 encoded audio
   transcriptId: string;
   language?: string;
+}
+
+// Helper function to estimate audio duration from base64 size
+function estimateAudioDuration(base64Audio: string): number {
+  // Remove data URL prefix if present
+  const base64Data = base64Audio.replace(/^data:audio\/[a-z]+;base64,/, '');
+  
+  // Estimate: 1 second of WEBM audio ≈ 16KB base64 (very rough estimate)
+  // This is a rough approximation and may not be accurate for all audio
+  const sizeKB = (base64Data.length * 3) / 4 / 1024; // Convert base64 to approximate KB
+  const estimatedSeconds = sizeKB / 16; // Very rough estimate
+  
+  return estimatedSeconds;
 }
 
 export async function POST(request: NextRequest) {
@@ -82,6 +96,36 @@ export async function POST(request: NextRequest) {
     };
 
     console.log(`Starting transcription for transcript ${body.transcriptId}`);
+
+    // Estimate audio duration
+    const estimatedDuration = estimateAudioDuration(body.audioBlob);
+    console.log(`Estimated audio duration: ${estimatedDuration.toFixed(1)} seconds`);
+
+    // For audio longer than 45 seconds, return an error with guidance
+    // (leaving some buffer below the 60-second limit)
+    if (estimatedDuration > 45) {
+      console.log('Audio too long for sync recognition, requires chunking or async processing');
+      
+      // Update transcript with error status
+      await supabase
+        .from('transcripts')
+        .update({
+          content: '',
+          status: 'failed',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', body.transcriptId);
+
+      return NextResponse.json(
+        { 
+          error: 'Audio file too long', 
+          message: 'Please record shorter audio segments (under 45 seconds) or split your recording into smaller parts.',
+          estimatedDuration: Math.round(estimatedDuration),
+          maxDuration: 45
+        },
+        { status: 400 }
+      );
+    }
 
     // Call Google Cloud Speech-to-Text API
     const response = await fetch(
@@ -165,6 +209,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Process text into chunks for vector embedding
+    console.log(`Starting text chunking for transcript content: ${fullTranscript.trim().length} characters`);
     const textChunkCount = await processTextIntoChunks(
       fullTranscript.trim(), 
       body.transcriptId, 
@@ -201,8 +246,23 @@ async function processTextIntoChunks(
   userId: string,
   supabase: any
 ): Promise<number> {
+  console.log(`processTextIntoChunks called with text length: ${text.length}`);
+  
+  // Get Google AI API key for embeddings
+  const googleApiKey = process.env.GOOGLE_CLOUD_API_KEY;
+  if (!googleApiKey) {
+    console.error('Google AI API key not configured for embeddings');
+    throw new Error('API key not configured for embeddings');
+  }
+
+  console.log('Google AI API key found for embeddings');
+
+  // Initialize embedding generator
+  const embeddingGenerator = new EmbeddingGenerator(googleApiKey);
+
   // Split text into sentences
   const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+  console.log(`Split text into ${sentences.length} sentences`);
   
   const chunks: Array<{
     content: string;
@@ -211,6 +271,7 @@ async function processTextIntoChunks(
     start_time: number;
     end_time: number;
     chunk_index: number;
+    embedding?: number[];
   }> = [];
   
   const targetChunkSize = 500; // tokens (approximately 300-800 words)
@@ -260,6 +321,35 @@ async function processTextIntoChunks(
       end_time: startTime + 30,
       chunk_index: chunkIndex,
     });
+  }
+
+  console.log(`Created ${chunks.length} chunks for embedding generation`);
+
+  // Generate embeddings for all chunks
+  if (chunks.length > 0) {
+    console.log(`Generating embeddings for ${chunks.length} chunks...`);
+    try {
+      const chunkTexts = chunks.map(chunk => chunk.content);
+      const embeddingResult = await embeddingGenerator.generateBatchEmbeddings(chunkTexts);
+      
+      // Add embeddings to chunks
+      for (let i = 0; i < chunks.length; i++) {
+        if (embeddingResult.embeddings[i]) {
+          chunks[i].embedding = embeddingResult.embeddings[i].embedding;
+        }
+      }
+      
+      console.log(`Generated ${embeddingResult.embeddings.length} embeddings, failed: ${embeddingResult.failedTexts.length}`);
+      
+      if (embeddingResult.failedTexts.length > 0) {
+        console.warn('Some embeddings failed:', embeddingResult.failedTexts);
+      }
+    } catch (error) {
+      console.error('Failed to generate embeddings:', error);
+      // Continue without embeddings rather than failing entirely
+    }
+  } else {
+    console.log('No chunks created - skipping embedding generation');
   }
   
   // Insert chunks into database

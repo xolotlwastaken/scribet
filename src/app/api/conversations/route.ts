@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { RagChatClient } from '@/lib/chat/rag-client';
+import { ServerRagChatClient } from '@/lib/chat/server-rag-client';
 import type { Database } from '@/types/database';
 
 // Create new conversation
@@ -14,6 +15,13 @@ export async function POST(request: NextRequest) {
     if (!title || typeof title !== 'string') {
       return NextResponse.json(
         { error: 'Title is required and must be a string' },
+        { status: 400 }
+      );
+    }
+
+    if (!folderId || typeof folderId !== 'string') {
+      return NextResponse.json(
+        { error: 'Folder ID is required and must be a string' },
         { status: 400 }
       );
     }
@@ -39,12 +47,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const ragClient = new RagChatClient(apiKey);
+    const ragClient = new ServerRagChatClient(apiKey);
 
-    // Create conversation
-    const conversationId = await ragClient.createConversation(
+    // Get or create conversation (ensures only one per folder)
+    const conversationId = await ragClient.getOrCreateConversation(
       title,
-      folderId || undefined
+      folderId,
+      user.id  // Pass the authenticated user ID
     );
 
     return NextResponse.json({

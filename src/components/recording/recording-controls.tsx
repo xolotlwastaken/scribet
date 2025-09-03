@@ -68,15 +68,31 @@ export function RecordingControls({
       <div className="text-center">
         <div className={cn(
           'text-3xl font-mono font-bold',
-          isRecording && !isPaused ? 'text-red-600 animate-pulse' : 'text-gray-700'
+          isRecording && !isPaused ? 'text-red-600 animate-pulse' : 'text-gray-700',
+          duration > 40 && 'text-orange-600',
+          duration > 45 && 'text-red-600'
         )}>
           {formatDuration(duration)}
         </div>
-        <div className="text-sm text-gray-500 mt-1">
-          {!isRecording && 'Ready to record'}
-          {isRecording && !isPaused && 'Recording...'}
-          {isRecording && isPaused && 'Paused'}
+        <div className="text-sm mt-1">
+          {!isRecording && <span className="text-gray-500">Ready to record</span>}
+          {isRecording && !isPaused && (
+            <span className={cn(
+              duration > 40 ? 'text-orange-600' : 'text-gray-500',
+              duration > 45 && 'text-red-600 font-semibold'
+            )}>
+              {duration > 45 ? 'Recording too long! Please stop.' : 
+               duration > 40 ? 'Approaching limit (45s max)' : 
+               'Recording...'}
+            </span>
+          )}
+          {isRecording && isPaused && <span className="text-gray-500">Paused</span>}
         </div>
+        {duration > 40 && (
+          <div className="text-xs text-orange-600 mt-1">
+            Max recording length: 45 seconds
+          </div>
+        )}
       </div>
 
       {/* Control Buttons */}

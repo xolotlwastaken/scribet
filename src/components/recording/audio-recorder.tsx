@@ -46,6 +46,7 @@ export function AudioRecorderComponent({
   const levelAnalyzerRef = useRef<AudioLevelAnalyzer | null>(null);
   const streamProcessorRef = useRef<AudioStreamProcessor | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const autoStopRef = useRef<boolean>(false);
 
   // Check browser support on mount
   useEffect(() => {
@@ -74,12 +75,47 @@ export function AudioRecorderComponent({
   const updateDurationAndLevel = useCallback(() => {
     if (!recorderRef.current) return;
 
+    const currentDuration = recorderRef.current.getDuration();
+    
     setRecordingState(prev => ({
       ...prev,
-      duration: recorderRef.current?.getDuration() || 0,
+      duration: currentDuration,
       audioLevel: recorderRef.current?.getLevel() || 0,
     }));
-  }, []);
+
+    // Auto-stop at 45 seconds to prevent API errors
+    if (currentDuration >= 45 && recordingState.isRecording && !recordingState.isPaused && !autoStopRef.current) {
+      autoStopRef.current = true;
+      console.log('Auto-stopping recording at 45 seconds');
+      // Trigger stop in the next tick to avoid state update issues
+      setTimeout(async () => {
+        try {
+          const blob = await recorderRef.current?.stop();
+          if (blob) {
+            const duration = recorderRef.current?.getDuration() || currentDuration;
+            setLastRecording({ blob, duration });
+            onRecordingComplete?.(blob, duration);
+            
+            setRecordingState(prev => ({
+              ...prev,
+              isRecording: false,
+              isPaused: false,
+              duration: 0,
+              audioLevel: 0,
+              chunks: [],
+              error: null,
+            }));
+          }
+        } catch (error) {
+          console.error('Error during auto-stop:', error);
+          setRecordingState(prev => ({
+            ...prev,
+            error: error instanceof Error ? error.message : 'Auto-stop failed',
+          }));
+        }
+      }, 100);
+    }
+  }, [recordingState.isRecording, recordingState.isPaused, onRecordingComplete]);
 
   const handleStart = useCallback(async () => {
     try {

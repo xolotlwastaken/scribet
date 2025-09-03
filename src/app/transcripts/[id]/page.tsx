@@ -5,7 +5,8 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, MessageCircle, Clock, Folder } from 'lucide-react';
+import { Select } from '@/components/ui/select';
+import { ArrowLeft, Download, MessageCircle, Clock, Folder, FolderOpen, X } from 'lucide-react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import type { Database } from '@/types/database';
 import Link from 'next/link';
@@ -37,6 +38,10 @@ export default function TranscriptPage({ params }: TranscriptPageProps) {
   const [transcript, setTranscript] = useState<Transcript | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [folders, setFolders] = useState<{ id: string; name: string }[]>([]);
+  const [showMoveModal, setShowMoveModal] = useState(false);
+  const [selectedFolderId, setSelectedFolderId] = useState<string>('');
+  const [isMoving, setIsMoving] = useState(false);
 
   useEffect(() => {
     async function loadTranscript() {
@@ -69,6 +74,65 @@ export default function TranscriptPage({ params }: TranscriptPageProps) {
 
     loadTranscript();
   }, [params.id, supabase]);
+
+  // Load folders for move dropdown
+  useEffect(() => {
+    async function loadFolders() {
+      try {
+        const { data, error } = await supabase
+          .from('folders')
+          .select('id, name')
+          .order('name');
+
+        if (error) {
+          console.error('Error loading folders:', error);
+          return;
+        }
+
+        setFolders(data || []);
+      } catch (err) {
+        console.error('Error loading folders:', err);
+      }
+    }
+
+    loadFolders();
+  }, [supabase]);
+
+  const handleMoveTranscript = async () => {
+    if (!transcript) return;
+    
+    setIsMoving(true);
+    try {
+      const response = await fetch(`/api/transcripts/${transcript.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          folder_id: selectedFolderId || null,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to move transcript');
+      }
+
+      const result = await response.json();
+      setTranscript(result.transcript);
+      setShowMoveModal(false);
+      setSelectedFolderId('');
+    } catch (err) {
+      console.error('Error moving transcript:', err);
+      setError(err instanceof Error ? err.message : 'Failed to move transcript');
+    } finally {
+      setIsMoving(false);
+    }
+  };
+
+  const openMoveModal = () => {
+    setSelectedFolderId(transcript?.folder_id || '');
+    setShowMoveModal(true);
+  };
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
@@ -245,7 +309,7 @@ export default function TranscriptPage({ params }: TranscriptPageProps) {
               <CardTitle>Actions</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <Button 
                   variant="outline" 
                   className="justify-start"
@@ -261,6 +325,14 @@ export default function TranscriptPage({ params }: TranscriptPageProps) {
                 <Button 
                   variant="outline" 
                   className="justify-start"
+                  onClick={openMoveModal}
+                >
+                  <FolderOpen className="w-4 h-4 mr-2" />
+                  Move to Folder
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
                   onClick={() => router.push(`/record?folder=${transcript.folder_id || ''}`)}
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
@@ -271,6 +343,65 @@ export default function TranscriptPage({ params }: TranscriptPageProps) {
           </Card>
         )}
       </div>
+
+      {/* Move to Folder Modal */}
+      {showMoveModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold">Move to Folder</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowMoveModal(false)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Destination Folder
+                </label>
+                <Select
+                  value={selectedFolderId}
+                  onChange={(e) => setSelectedFolderId(e.target.value)}
+                >
+                  <option value="">Root (No Folder)</option>
+                  {folders.map((folder) => (
+                    <option key={folder.id} value={folder.id}>
+                      {folder.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              
+              {transcript?.folder_id && (
+                <div className="text-sm text-gray-600">
+                  Currently in: {transcript.folders?.name || 'Unknown Folder'}
+                </div>
+              )}
+              
+              <div className="flex justify-end space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowMoveModal(false)}
+                  disabled={isMoving}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleMoveTranscript}
+                  disabled={isMoving}
+                >
+                  {isMoving ? 'Moving...' : 'Move'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

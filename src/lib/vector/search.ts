@@ -1,6 +1,7 @@
 // Vector similarity search and upsert operations
 
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient, createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
 import type { Database } from '@/types/database';
 import { EmbeddingGenerator } from '@/lib/transcription/embeddings';
 
@@ -32,13 +33,16 @@ export interface UpsertChunkData {
 }
 
 export class VectorSearchClient {
-  private supabase = createClientComponentClient<Database>();
+  private supabase: any;
   private embeddingGenerator: EmbeddingGenerator | null = null;
 
-  constructor(googleApiKey?: string) {
+  constructor(googleApiKey?: string, supabaseClient?: any) {
     if (googleApiKey) {
       this.embeddingGenerator = new EmbeddingGenerator(googleApiKey);
     }
+    
+    // Use provided client or create a default client-side one
+    this.supabase = supabaseClient || createClientComponentClient<Database>();
   }
 
   /**
@@ -61,62 +65,57 @@ export class VectorSearchClient {
         throw new Error('Google API key required for vector search');
       }
 
+      console.log('Generating embedding for query:', query);
       const queryEmbedding = await this.embeddingGenerator.generateEmbedding(query);
-      
-      // Build the SQL query for vector similarity search
-      let searchQuery = this.supabase
-        .from('transcript_chunks')
-        .select(`
-          id,
-          content,
-          transcript_id,
-          start_time,
-          end_time,
-          chunk_index,
-          transcripts!inner(title, folder_id)
-        `)
-        .not('embedding', 'is', null);
+      console.log('Query embedding generated successfully');
 
-      // Add folder filter if specified
-      if (folderId) {
-        if (folderId === 'root') {
-          searchQuery = searchQuery.is('transcripts.folder_id', null);
-        } else {
-          searchQuery = searchQuery.eq('transcripts.folder_id', folderId);
-        }
+      // Get current user
+      const { data: { user }, error: userError } = await this.supabase.auth.getUser();
+      if (userError || !user) {
+        throw new Error('User not authenticated');
       }
 
-      // Add transcript ID filter if specified
-      if (transcriptIds && transcriptIds.length > 0) {
-        searchQuery = searchQuery.in('transcript_id', transcriptIds);
-      }
-
-      // Note: In a real implementation, we'd use a vector similarity function
-      // For now, we'll use text similarity as a fallback
-      const { data: chunks, error } = await searchQuery
-        .textSearch('content', query)
-        .limit(limit);
+      // Use the PostgreSQL function for vector similarity search
+      const { data: chunks, error } = await this.supabase.rpc('search_transcript_chunks', {
+        query_embedding: queryEmbedding.embedding,
+        target_user_id: user.id,
+        target_folder_id: folderId === 'root' ? null : folderId,
+        similarity_threshold: threshold,
+        match_count: limit
+      });
 
       if (error) {
+        console.error('Vector search RPC error:', error);
         throw error;
       }
 
-      // Calculate similarity scores (mock implementation)
-      const results: VectorSearchResult[] = chunks.map(chunk => ({
+      console.log(`Vector search found ${chunks?.length || 0} results`);
+
+      if (!chunks) {
+        return [];
+      }
+
+      // Filter by transcript IDs if specified
+      let filteredChunks = chunks;
+      if (transcriptIds && transcriptIds.length > 0) {
+        filteredChunks = chunks.filter((chunk: any) => 
+          transcriptIds.includes(chunk.transcript_id)
+        );
+      }
+
+      // Convert to the expected format
+      const results: VectorSearchResult[] = filteredChunks.map((chunk: any) => ({
         id: chunk.id,
         content: chunk.content,
-        similarity: this.calculateTextSimilarity(query, chunk.content),
+        similarity: chunk.similarity,
         transcript_id: chunk.transcript_id,
-        transcript_title: (chunk.transcripts as any)?.title,
+        transcript_title: chunk.transcript_title,
         start_time: chunk.start_time,
         end_time: chunk.end_time,
         chunk_index: chunk.chunk_index,
       }));
 
-      // Filter by threshold and sort by similarity
-      return results
-        .filter(result => result.similarity >= threshold)
-        .sort((a, b) => b.similarity - a.similarity);
+      return results;
 
     } catch (error) {
       console.error('Vector search error:', error);
@@ -250,10 +249,10 @@ export class VectorSearchClient {
     }
 
     const chunks = data || [];
-    const chunksWithEmbeddings = chunks.filter(chunk => chunk.embedding !== null);
-    const uniqueTranscripts = new Set(chunks.map(chunk => chunk.transcript_id)).size;
+    const chunksWithEmbeddings = chunks.filter((chunk: any) => chunk.embedding !== null);
+    const uniqueTranscripts = new Set(chunks.map((chunk: any) => chunk.transcript_id)).size;
     const averageChunkSize = chunks.length > 0 
-      ? chunks.reduce((sum, chunk) => sum + chunk.content.length, 0) / chunks.length 
+      ? chunks.reduce((sum: number, chunk: any) => sum + chunk.content.length, 0) / chunks.length 
       : 0;
 
     return {
@@ -295,7 +294,7 @@ export class VectorSearchClient {
     }
 
     // Convert chunks to UpsertChunkData format
-    const chunksToProcess: UpsertChunkData[] = chunks.map(chunk => ({
+    const chunksToProcess: UpsertChunkData[] = chunks.map((chunk: any) => ({
       id: chunk.id,
       content: chunk.content,
       transcript_id: chunk.transcript_id,
