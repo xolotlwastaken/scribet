@@ -199,10 +199,10 @@ export default function FolderPage({ params }: FolderPageProps) {
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Error</h3>
             <p className="text-gray-600 mb-4">{error}</p>
-            <Link href="/dashboard">
+            <Link href="/folders">
               <Button>
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Dashboard
+                Back to Folders
               </Button>
             </Link>
           </CardContent>
@@ -218,10 +218,10 @@ export default function FolderPage({ params }: FolderPageProps) {
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Link href="/dashboard">
+              <Link href="/folders">
                 <Button variant="ghost" size="sm">
                   <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Dashboard
+                  Back to Folders
                 </Button>
               </Link>
               <div className="flex items-center space-x-2">

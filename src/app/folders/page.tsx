@@ -1,15 +1,15 @@
-// Folders listing page
+// Dashboard page - now showing folders content
 
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, FolderOpen, Plus, Search, Calendar, FileText } from 'lucide-react';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { Mic, Settings, LogOut, FolderOpen, Plus, Search, Calendar, FileText } from 'lucide-react';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { useAuth } from '@/components/auth/auth-provider';
+import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import type { Database } from '@/types/database';
 import Link from 'next/link';
 
@@ -20,9 +20,9 @@ interface Folder {
   transcript_count?: number;
 }
 
-function FoldersContent() {
+function DashboardContent() {
+  const { user, signOut } = useAuth();
   const supabase = createClientComponentClient<Database>();
-  const { user } = useAuth();
   
   const [folders, setFolders] = useState<Folder[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -118,10 +118,47 @@ function FoldersContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading folders...</p>
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <div className="bg-white shadow-sm border-b">
+          <div className="max-w-6xl mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">Scribet</h1>
+                <p className="text-gray-600">Audio transcription and AI chat</p>
+              </div>
+              <div className="flex items-center space-x-3">
+                <span className="text-sm text-gray-600">
+                  {user?.email}
+                </span>
+                <Button variant="outline" size="sm">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Settings
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => signOut()}
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
+                <Link href="/record">
+                  <Button className="bg-blue-600 hover:bg-blue-700">
+                    <Mic className="w-4 h-4 mr-2" />
+                    New Recording
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex items-center justify-center min-h-[calc(100vh-120px)]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading folders...</p>
+          </div>
         </div>
       </div>
     );
@@ -129,22 +166,56 @@ function FoldersContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Card className="max-w-md mx-auto">
-          <CardContent className="text-center py-8">
-            <div className="text-red-500 mb-4">
-              <FolderOpen className="w-16 h-16 mx-auto" />
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <div className="bg-white shadow-sm border-b">
+          <div className="max-w-6xl mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">Scribet</h1>
+                <p className="text-gray-600">Audio transcription and AI chat</p>
+              </div>
+              <div className="flex items-center space-x-3">
+                <span className="text-sm text-gray-600">
+                  {user?.email}
+                </span>
+                <Button variant="outline" size="sm">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Settings
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => signOut()}
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
+                <Link href="/record">
+                  <Button className="bg-blue-600 hover:bg-blue-700">
+                    <Mic className="w-4 h-4 mr-2" />
+                    New Recording
+                  </Button>
+                </Link>
+              </div>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Error</h3>
-            <p className="text-gray-600 mb-4">{error}</p>
-            <Link href="/dashboard">
-              <Button>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Dashboard
+          </div>
+        </div>
+        
+        <div className="flex items-center justify-center min-h-[calc(100vh-120px)]">
+          <Card className="max-w-md mx-auto">
+            <CardContent className="text-center py-8">
+              <div className="text-red-500 mb-4">
+                <FolderOpen className="w-16 h-16 mx-auto" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Error</h3>
+              <p className="text-gray-600 mb-4">{error}</p>
+              <Button onClick={() => window.location.reload()}>
+                Retry
               </Button>
-            </Link>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -153,17 +224,45 @@ function FoldersContent() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 py-4">
+        <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Link href="/dashboard">
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Dashboard
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Scribet</h1>
+              <p className="text-gray-600">Audio transcription and AI chat</p>
+            </div>
+            <div className="flex items-center space-x-3">
+              <span className="text-sm text-gray-600">
+                {user?.email}
+              </span>
+              <Button variant="outline" size="sm">
+                <Settings className="w-4 h-4 mr-2" />
+                Settings
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => signOut()}
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Sign Out
+              </Button>
+              <Link href="/record">
+                <Button className="bg-blue-600 hover:bg-blue-700">
+                  <Mic className="w-4 h-4 mr-2" />
+                  New Recording
                 </Button>
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900">Folders</h1>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <div className="space-y-6">
+          {/* Header Actions */}
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900">Your Folders</h2>
             <Button
               onClick={() => setIsCreating(true)}
               className="bg-blue-600 hover:bg-blue-700"
@@ -172,12 +271,7 @@ function FoldersContent() {
               New Folder
             </Button>
           </div>
-        </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="space-y-6">
           {/* Search */}
           <Card>
             <CardContent className="p-4">
@@ -338,10 +432,10 @@ function FoldersContent() {
   );
 }
 
-export default function FoldersPage() {
+export default function DashboardPage() {
   return (
     <AuthGuard requireAuth={true}>
-      <FoldersContent />
+      <DashboardContent />
     </AuthGuard>
   );
 }

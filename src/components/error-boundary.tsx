@@ -108,7 +108,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                   <RefreshCw className="w-4 h-4 mr-2" />
                   Try Again
                 </Button>
-                <Link href="/dashboard" className="w-full">
+                <Link href="/folders" className="w-full">
                   <Button variant="outline" className="w-full">
                     <Home className="w-4 h-4 mr-2" />
                     Go to Dashboard

@@ -26,7 +26,7 @@ export function AuthGuard({
       if (requireAuth && !user) {
         router.push(redirectTo);
       } else if (!requireAuth && user) {
-        router.push('/dashboard');
+        router.push('/folders');
       }
     }
   }, [user, loading, requireAuth, redirectTo, router]);
@@ -71,7 +71,7 @@ export function withoutAuth<P extends object>(
 ) {
   return function UnauthenticatedComponent(props: P) {
     return (
-      <AuthGuard requireAuth={false} redirectTo={options?.redirectTo || '/dashboard'}>
+      <AuthGuard requireAuth={false} redirectTo={options?.redirectTo || '/folders'}>
         <Component {...props} />
       </AuthGuard>
     );

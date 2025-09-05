@@ -2,12 +2,7 @@
 
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import type { Database } from '@/types/database';
-
-export interface TranscriptionConfig {
-  language?: string;
-  enableRealTime?: boolean;
-  chunkSize?: number; // seconds
-}
+import type { TranscriptionConfig, TranscriptionProgress, TranscriptionResult as TranscriptionResultType } from '@/types/transcription';
 
 export interface TranscriptionResult {
   text: string;
@@ -15,13 +10,6 @@ export interface TranscriptionResult {
   startTime: number;
   endTime: number;
   isFinal: boolean;
-}
-
-export interface TranscriptionProgress {
-  status: 'idle' | 'uploading' | 'processing' | 'completed' | 'error';
-  progress: number; // 0-100
-  currentText: string;
-  error?: string;
 }
 
 export class TranscriptionClient {
@@ -58,27 +46,38 @@ export class TranscriptionClient {
         throw new Error('Not authenticated');
       }
 
-      // Convert blob to base64 for API transmission
-      const base64Audio = await this.blobToBase64(audioBlob);
-      
-      this.updateProgress({ status: 'processing', progress: 25, currentText: '' });
+      // Determine if we should use async transcription
+      const duration = knownDuration || await this.getAudioDuration(audioBlob);
+      const asyncThreshold = config.asyncThresholdSeconds || 60; // 1 minute default
+      const useAsync = config.useAsyncTranscription || duration > asyncThreshold;
 
-      // Try real transcription first, fallback to mock if it fails
-      let transcriptionResult: string;
-      try {
-        transcriptionResult = await this.realTranscription(base64Audio, transcriptId, config);
-      } catch (realError) {
-        console.warn('Real transcription failed, falling back to mock:', realError);
-        transcriptionResult = await this.mockTranscription(audioBlob, transcriptId, config, knownDuration);
+      if (useAsync) {
+        console.log('Using asynchronous transcription for audio duration:', duration, 'seconds');
+        return await this.asyncTranscription(audioBlob, transcriptId, config, duration);
+      } else {
+        console.log('Using synchronous transcription for audio duration:', duration, 'seconds');
+        // Convert blob to base64 for API transmission
+        const base64Audio = await this.blobToBase64(audioBlob);
+        
+        this.updateProgress({ status: 'processing', progress: 25, currentText: '' });
+
+        // Try real transcription first, fallback to mock if it fails
+        let transcriptionResult: string;
+        try {
+          transcriptionResult = await this.realTranscription(base64Audio, transcriptId, config);
+        } catch (realError) {
+          console.warn('Real transcription failed, falling back to mock:', realError);
+          transcriptionResult = await this.mockTranscription(audioBlob, transcriptId, config, knownDuration);
+        }
+        
+        this.updateProgress({
+          status: 'completed',
+          progress: 100,
+          currentText: transcriptionResult,
+        });
+
+        return transcriptionResult;
       }
-      
-      this.updateProgress({
-        status: 'completed',
-        progress: 100,
-        currentText: transcriptionResult,
-      });
-
-      return transcriptionResult;
 
     } catch (error) {
       console.error('Transcription error:', error);
@@ -101,6 +100,51 @@ export class TranscriptionClient {
         console.error('Failed to update transcript with error:', dbError);
       }
       
+      throw error;
+    }
+  }
+
+  private async asyncTranscription(
+    audioBlob: Blob,
+    transcriptId: string,
+    config: TranscriptionConfig,
+    duration: number
+  ): Promise<string> {
+    try {
+      // Convert blob to base64 for API transmission
+      const base64Audio = await this.blobToBase64(audioBlob);
+      
+      this.updateProgress({ status: 'uploading', progress: 10, currentText: 'Uploading audio for asynchronous transcription...' });
+
+      const response = await fetch('/api/transcribe/async', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          audioBlob: base64Audio,
+          transcriptId,
+          language: config.language || 'en-US',
+          duration,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Async transcription failed');
+      }
+
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.message || 'Async transcription failed');
+      }
+
+      console.log('Async transcription completed successfully');
+      return data.transcript;
+
+    } catch (error) {
+      console.error('Async transcription failed:', error);
       throw error;
     }
   }

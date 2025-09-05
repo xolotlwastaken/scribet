@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, FolderOpen, Save, FileText, Mic2 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { AudioChunk } from '@/types/audio';
-import { TranscriptionClient, type TranscriptionProgress } from '@/lib/transcription/client';
+import { TranscriptionClient } from '@/lib/transcription/client';
+import type { TranscriptionProgress } from '@/types/transcription';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { useAuth } from '@/components/auth/auth-provider';
@@ -89,16 +90,38 @@ function RecordingPageContent() {
 
       // Start transcription process
       setIsTranscribing(true);
+      
+      // Configure transcription based on duration
+      const useAsyncForLongAudio = recordingDuration > 60; // Auto-switch to async for audio > 1 minute
+      
+      const transcriptionConfig = {
+        language: 'en-US',
+        enableWordTimestamps: true,
+        model: 'latest_long',
+        sampleRate: 48000,
+        useAsyncTranscription: useAsyncForLongAudio,
+        asyncThresholdSeconds: 60, // Use async for recordings longer than 1 minute
+      };
+
       const transcriptionClient = new TranscriptionClient(
-        (progress) => setTranscriptionProgress(progress),
+        (progress) => {
+          setTranscriptionProgress(progress);
+          
+          // Update upload progress based on transcription progress
+          if (progress.status === 'processing') {
+            setUploadProgress(50 + (progress.progress * 0.5)); // 50-100%
+          }
+        },
         undefined
       );
 
       try {
+        console.log(`Starting transcription (${useAsyncForLongAudio ? 'async' : 'sync'} mode) for ${recordingDuration}s audio`);
+        
         const transcriptionResult = await transcriptionClient.transcribeAudio(
           recordingBlob,
           transcript.id,
-          { language: 'en-US' },
+          transcriptionConfig,
           recordingDuration // Pass the known duration from the recorder
         );
 
@@ -146,7 +169,7 @@ function RecordingPageContent() {
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Link href="/dashboard">
+              <Link href="/folders">
                 <Button variant="ghost" size="sm">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Back to Dashboard
@@ -241,8 +264,10 @@ function RecordingPageContent() {
                       <div className="flex items-center space-x-2">
                         <Mic2 className="w-4 h-4 text-blue-600" />
                         <span>
-                          {transcriptionProgress.status === 'processing' ? 'Transcribing audio...' :
-                           transcriptionProgress.status === 'uploading' ? 'Preparing audio...' :
+                          {transcriptionProgress.status === 'processing' ? 
+                            `Transcribing audio (${recordingDuration > 60 ? 'Async mode for long audio' : 'Sync mode'})...` :
+                           transcriptionProgress.status === 'uploading' ? 
+                            `${recordingDuration > 60 ? 'Uploading to cloud storage' : 'Preparing audio'}...` :
                            transcriptionProgress.status === 'completed' ? 'Transcription complete!' :
                            transcriptionProgress.status === 'error' ? 'Transcription failed' :
                            'Starting transcription...'}
@@ -250,6 +275,14 @@ function RecordingPageContent() {
                       </div>
                       <span>{Math.round(transcriptionProgress.progress)}%</span>
                     </div>
+                    
+                    {recordingDuration > 60 && transcriptionProgress.status !== 'error' && (
+                      <div className="text-xs text-gray-500 bg-blue-50 px-2 py-1 rounded">
+                        ℹ️ Using asynchronous transcription for longer audio ({Math.round(recordingDuration)}s). 
+                        This may take a few minutes but supports up to 8 hours of audio.
+                      </div>
+                    )}
+                    
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
                         className={cn(

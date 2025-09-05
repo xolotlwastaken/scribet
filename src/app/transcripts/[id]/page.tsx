@@ -191,10 +191,10 @@ export default function TranscriptPage({ params }: TranscriptPageProps) {
               {error === 'Transcript not found' ? 'Transcript Not Found' : 'Error Loading Transcript'}
             </h3>
             <p className="text-gray-600 mb-4">{error}</p>
-            <Link href="/dashboard">
+            <Link href="/folders">
               <Button>
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Dashboard
+                Back to Folders
               </Button>
             </Link>
           </CardContent>
@@ -210,10 +210,10 @@ export default function TranscriptPage({ params }: TranscriptPageProps) {
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Link href="/dashboard">
+              <Link href="/folders">
                 <Button variant="ghost" size="sm">
                   <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Dashboard
+                  Back to Folders
                 </Button>
               </Link>
               {transcript.folder_id && transcript.folders && (

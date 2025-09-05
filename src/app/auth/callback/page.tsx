@@ -25,7 +25,7 @@ export default function AuthCallbackPage() {
 
         if (data.session) {
           // User is authenticated, redirect to dashboard
-          router.push('/dashboard');
+          router.push('/folders');
         } else {
           // No session, redirect to login
           router.push('/auth/login');

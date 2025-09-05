@@ -25,11 +25,20 @@ export interface TranscriptionState {
 }
 
 export interface TranscriptionConfig {
-  language: string;
-  enablePartialResults: boolean;
-  enableWordTimestamps: boolean;
-  model: string;
-  sampleRate: number;
+  language?: string;
+  enablePartialResults?: boolean;
+  enableWordTimestamps?: boolean;
+  model?: string;
+  sampleRate?: number;
+  useAsyncTranscription?: boolean; // Whether to use async transcription for longer audio
+  asyncThresholdSeconds?: number; // Switch to async for audio longer than this
+}
+
+export interface TranscriptionProgress {
+  status: 'idle' | 'uploading' | 'processing' | 'completed' | 'error';
+  progress: number; // 0-100
+  currentText: string;
+  error?: string;
 }
 
 export interface StreamingTranscriptionResponse {
